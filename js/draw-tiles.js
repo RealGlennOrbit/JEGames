@@ -52,7 +52,7 @@ function floor(g, x, y, th) {
 function shadowEl(g, X, Y, w) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + 8, Y + 14, w, 2.5, 0, 0, 7); g.fill(); }
 function drawTile(g, ch, x, y, th) {
   const X = x * T, Y = y * T, at = (dx, dy) => (grid[y + dy] || [])[x + dx];
-  const snow = cur.theme === 'topp';
+  const snow = cur.theme === 'topp' || cur.theme === 'is', candy = cur.theme === 'godis';
   if (!'#PS123D~ohGve'.includes(ch)) floor(g, x, y, th);
   switch (ch) {
     case ',':
@@ -90,6 +90,13 @@ function drawTile(g, ch, x, y, th) {
       break; }
     case 'T':
       shadowEl(g, X, Y, 7);
+      if (candy) {   // klubba
+        g.fillStyle = '#f4f0e4'; g.fillRect(X + 7, Y + 8, 2, 8);
+        g.fillStyle = '#1b1410'; g.beginPath(); g.arc(X + 8, Y + 6, 6.5, 0, 7); g.fill();
+        g.fillStyle = ['#ff5a9a', '#5ab8ff', '#ffb02a'][Math.floor(hsh(x, y) * 3)]; g.beginPath(); g.arc(X + 8, Y + 6, 5.5, 0, 7); g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.arc(X + 8, Y + 6, 3, 0, 4.5); g.stroke();
+        break;
+      }
       g.fillStyle = '#5a3a1c'; g.fillRect(X + 6, Y + 9, 4, 6);
       g.fillStyle = '#1e4f1f'; g.beginPath(); g.arc(X + 8, Y + 7, 7.5, 0, 7); g.fill();
       g.fillStyle = '#2f7a2e'; g.beginPath(); g.arc(X + 7, Y + 6, 6, 0, 7); g.fill();
@@ -106,6 +113,13 @@ function drawTile(g, ch, x, y, th) {
       break;
     case 'r':
       shadowEl(g, X, Y, 6);
+      if (candy) {   // chokladbit
+        g.fillStyle = '#3a1e0e'; g.fillRect(X + 1, Y + 3, 14, 12);
+        g.fillStyle = '#7a4424'; g.fillRect(X + 2, Y + 4, 12, 10);
+        g.fillStyle = '#5a3018'; g.fillRect(X + 7, Y + 4, 1, 10); g.fillRect(X + 2, Y + 9, 12, 1);
+        g.fillStyle = '#a0603a'; g.fillRect(X + 3, Y + 5, 3, 1); g.fillRect(X + 9, Y + 5, 3, 1);
+        break;
+      }
       g.fillStyle = '#4e4a44'; g.beginPath(); g.ellipse(X + 8, Y + 9, 7, 6, 0, 0, 7); g.fill();
       g.fillStyle = th.rock; g.beginPath(); g.ellipse(X + 7.5, Y + 8, 6, 5, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(X + 4, Y + 5, 4, 2);
@@ -113,6 +127,14 @@ function drawTile(g, ch, x, y, th) {
       break;
     case 'b':
       shadowEl(g, X, Y, 7);
+      if (candy) {   // muffin
+        g.fillStyle = '#1b1410'; g.fillRect(X + 3, Y + 8, 10, 7);
+        g.fillStyle = '#c98a4a'; g.fillRect(X + 4, Y + 9, 8, 5);
+        g.fillStyle = '#ff9ac8'; g.beginPath(); g.arc(X + 8, Y + 8, 6, Math.PI, 0); g.fill();
+        g.fillStyle = '#d9304a'; g.fillRect(X + 7, Y + 1, 2, 2);
+        g.fillStyle = '#fff'; g.fillRect(X + 5, Y + 6, 1, 1); g.fillRect(X + 10, Y + 5, 1, 1);
+        break;
+      }
       g.fillStyle = '#245a24'; g.beginPath(); g.arc(X + 5, Y + 9, 5, 0, 7); g.arc(X + 11, Y + 9, 5, 0, 7); g.fill();
       g.fillStyle = '#3a8a38'; g.beginPath(); g.arc(X + 8, Y + 7, 5, 0, 7); g.fill();
       g.fillStyle = '#d9304a'; g.fillRect(X + 5, Y + 8, 2, 2); g.fillRect(X + 10, Y + 6, 2, 2); g.fillRect(X + 8, Y + 11, 2, 2);
@@ -265,6 +287,23 @@ function drawTile(g, ch, x, y, th) {
       if (!done) { g.fillStyle = 'rgba(190,140,255,.35)'; g.beginPath(); g.arc(X + 8, Y + 9, 7, 0, 7); g.fill(); }
       g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillStyle = done ? '#7fe39a' : '#b98cff'; g.fillText(done ? '✓' : '?', X + 8, Y + 13);
       break; }
+    case 'I':   // pingvin
+      shadowEl(g, X, Y, 5);
+      spr(g, X, Y, [[4, 3, 8, 12, '#22283a'], [6, 6, 4, 8, '#f4f8ff', 1], [5, 4, 2, 2, '#fff', 1], [9, 4, 2, 2, '#fff', 1],
+                    [6, 5, 1, 1, '#111', 1], [9, 5, 1, 1, '#111', 1], [7, 7, 2, 2, '#ffb020', 1], [4, 15, 3, 1, '#ffb020'], [9, 15, 3, 1, '#ffb020'],
+                    [3, 0, 10, 3, '#e74c3c'], [7, -2, 2, 2, '#fff']]);
+      break;
+    case 'J':   // apa
+      shadowEl(g, X, Y, 5);
+      spr(g, X, Y, [[12, 6, 3, 2, '#7a4a22'], [14, 2, 2, 5, '#7a4a22'], [4, 7, 8, 8, '#8a5a2a'], [6, 9, 4, 5, '#d9a870', 1],
+                    [3, 1, 10, 7, '#8a5a2a'], [1, 3, 2, 3, '#d9a870'], [13, 3, 2, 3, '#d9a870'], [5, 3, 6, 5, '#d9a870', 1],
+                    [6, 4, 1, 1, '#111', 1], [9, 4, 1, 1, '#111', 1], [7, 6, 2, 1, '#6a3a1a', 1]]);
+      break;
+    case 'B':   // bagare
+      shadowEl(g, X, Y, 5);
+      spr(g, X, Y, [[4, 7, 8, 9, '#ffffff'], [5, 2, 6, 5, '#f1c27d'], [4, -3, 8, 5, '#ffffff'], [5, -5, 6, 2, '#ffffff'],
+                    [6, 4, 1, 1, '#222', 1], [9, 4, 1, 1, '#222', 1], [6, 6, 4, 1, '#c0392b', 1], [5, 10, 6, 1, '#ff9ac8', 1], [12, 8, 3, 3, '#c98a4a']]);
+      break;
     case 'Z':
       spr(g, X, Y, [[1, 0, 14, 16, '#6b4423'], [2, 1, 12, 4, '#f4f0e4', 1], [2, 6, 12, 9, '#c0392b', 1], [2, 6, 12, 1, '#e05a4a', 1], [2, 10, 12, 1, '#a02a20', 1]]);
       break;

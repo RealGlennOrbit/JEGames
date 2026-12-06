@@ -67,7 +67,7 @@ function genOutdoor(id) {
     const targets = [];
     for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) {
       const ch = g[y][x];
-      if ('123ULNVORMFGv'.includes(ch) || ((ch === 'S' || ch === 'h') && g[y][x - 1] === ch && g[y][x + 1] === ch && g[y + 1][x] === '.')) {
+      if ('123ULNVORMFGvIJB'.includes(ch) || ((ch === 'S' || ch === 'h') && g[y][x - 1] === ch && g[y][x + 1] === ch && g[y + 1][x] === '.')) {
         const a = accessTile(g, x, y); if (a) targets.push(a);
       }
     }
@@ -88,7 +88,10 @@ function genOutdoor(id) {
     if (ok || at === 79) {
       const chests = {};
       if (chest) chests[chest.x + ',' + chest.y] = id === 'by' ? { coins: R(12, 18) } : { coins: R(14, 24), potion: Math.random() < .4 };
-      return { id, kind: 'out', name: o.name, theme: o.theme, grid: g, labels: o.labels, mon: o.mon, chests, torches: [], house: HOUSES[id] ? id : null };
+      const labels = o.labels.slice(), portals = PORTALS[id] || [];
+      portalTiles(g).forEach((p, i) => { if (portals[i]) labels.push(['→ ' + SHORT[portals[i]], p.x + .5, p.y - .4]); });
+      return { id, kind: 'out', name: o.name, theme: o.theme, grid: g, labels, mon: o.mon, chests, torches: [], portals,
+               house: HOUSES[id] ? id : null, items: QUESTS[id] ? questSpots(g, st, QUESTS[id].n) : [] };
     }
   }
 }
@@ -234,6 +237,22 @@ function genHouse(pid, out) {
 }
 function ensureMap(id) {
   if (!world[id] && /^m\d+$/.test(id)) world[id] = genMine(+id.slice(1));
+}
+function portalTiles(g) {
+  const r = [];
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) if (g[y][x] === 'O') r.push({ x, y });
+  return r;
+}
+// Platser för uppdragssaker: nåbara och utspridda
+function questSpots(g, st, n) {
+  const c = shuffle([...bfs(g, st.x, st.y)].map(k => k.split(',').map(Number)).filter(([x, y]) => '.,f'.includes(g[y][x])));
+  const out = [];
+  for (const [x, y] of c) {
+    if (out.length >= n) break;
+    if (out.every(([a, b]) => Math.abs(a - x) + Math.abs(b - y) >= 3) && Math.abs(st.x - x) + Math.abs(st.y - y) >= 3) out.push([x, y]);
+  }
+  for (const [x, y] of c) { if (out.length >= n) break; if (!out.some(([a, b]) => a === x && b === y)) out.push([x, y]); }
+  return out;
 }
 function genWorld() {
   const w = {};

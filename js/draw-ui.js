@@ -45,8 +45,9 @@ function drawHUD() {
   }
   ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = night ? '#b8c8ff' : '#ffe680'; ctx.fillText(dayName(), 320, 15);
   ctx.fillStyle = '#7ff0ff'; ctx.fillText('◆ ' + P.gems, 320, 29);
-  for (let i = 0; i < P.maxHp / 2; i++) {
-    const x = 8 + i * 22, y = 8, f = P.hp >= (i + 1) * 2 ? 2 : P.hp === i * 2 + 1 ? 1 : 0;
+  const nH = Math.ceil(P.maxHp / 2), step = nH > 6 ? 120 / (nH - 1) : 22;
+  for (let i = 0; i < nH; i++) {
+    const x = 8 + i * step, y = 8, f = P.hp >= (i + 1) * 2 ? 2 : P.hp === i * 2 + 1 ? 1 : 0;
     heartPath(x, y); ctx.fillStyle = '#4a1010'; ctx.fill();
     if (f) { ctx.save(); if (f === 1) { ctx.beginPath(); ctx.rect(x - 6, y - 5, 15, 24); ctx.clip(); } heartPath(x, y); ctx.fillStyle = '#e8323c'; ctx.fill(); ctx.restore(); }
     heartPath(x, y); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -283,6 +284,12 @@ function draw() {
   for (const [txt, x, y] of cur.labels) outlined(txt, x * T * S, y * T * S, 'bold 12px sans-serif', '#fff');
   drawHUD();
   if (cur.boss) drawBossBar();
+  if (QUESTS[mapId]) {
+    const q = QUESTS[mapId], n = questCount(mapId), done = questDone.has(mapId);
+    box(8, H - 44, 210, 34, 'rgba(20,14,8,.85)', done ? '#7fe39a' : '#ffe680');
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = done ? '#7fe39a' : '#fff';
+    ctx.fillText(done ? `${SHORT[mapId]} klarad! ✓` : `${q.things[0].toUpperCase() + q.things.slice(1)}: ${n} / ${q.n}`, 20, H - 22);
+  }
   if (cur.mine || mapId === 'gruva') {
     box(8, H - 44, 196, 34, 'rgba(20,14,8,.85)', mineDone ? '#7fe39a' : '#7ff0ff');
     ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = mineDone ? '#7fe39a' : '#fff';
@@ -320,7 +327,7 @@ function draw() {
     outlined(`${hero.name} besegrade Monsterkungen`, W / 2, 200, '20px sans-serif', '#fff');
     outlined('och lämnade tillbaka skatten till byn!', W / 2, 228, '20px sans-serif', '#fff');
     outlined(`Mynt: ${P.coins}     Tid: ${m}:${s}`, W / 2, 285, 'bold 22px sans-serif', '#ffe680');
-    outlined(`Diamanter: ${P.gems}   ·   Gåtor lösta: ${riddleCount}   ·   Gruvan: ${mineDone ? 'klarad!' : P.minePts + '/100'}`, W / 2, 318, '16px sans-serif', '#c9e8ff');
+    outlined(`Diamanter: ${P.gems}   ·   Gåtor: ${riddleCount}   ·   Världar klarade: ${questDone.size + (mineDone ? 1 : 0)} av 4`, W / 2, 318, '16px sans-serif', '#c9e8ff');
     outlined('Tryck på knappen för att spela igen!', W / 2, 360, 'bold 18px sans-serif', '#fff');
   }
 }

@@ -12,6 +12,7 @@ let shakeT = 0, shakeM = 0, fadeT = 0, gameT = 0, stunHint = false, clangHint = 
 let arrows = [], portalFx = [], choice = null, portal = null;
 let dayT = 0, daySeg = 0, nightT = 2;
 let riddlesSolved = new Set(), usedRiddles = new Set(), unlocked = new Set(), owned = new Set(), visited = new Set();
+let questGot = new Set(), questDone = new Set(), questMet = new Set();
 let oreHits = {}, mineHint = 0, mineDone = false, minerMet = false, minerPaid = false, sphinxDone = false, riddleCount = 0;
 const START = [9, 10];
 const DAY_LEN = 200;   // sekunder för ett helt dygn
@@ -111,6 +112,7 @@ function newGame() {
   world = genWorld();
   opened = new Set(); clues = new Set(); bossDead = false; bossMet = false; playTime = 0; stunHint = false; clangHint = 0;
   riddlesSolved = new Set(); usedRiddles = new Set(); unlocked = new Set(); owned = new Set(); visited = new Set(['by']);
+  questGot = new Set(); questDone = new Set(); questMet = new Set();
   oreHits = {}; mineDone = false; minerMet = false; minerPaid = false; sphinxDone = false; riddleCount = 0;
   dayT = DAY_LEN * .05; daySeg = 0; nightT = 2;
   state = 'play';
@@ -121,7 +123,7 @@ function newGame() {
     'Byäldsten: Byns stora skatt är borta! Någon har tagit den.',
     'Byäldsten: Leta efter ledtrådar i templen. Det första templet ligger här i byn.',
     'Byäldsten: Linbanan tar dig upp till bergen. Det kostar 5 mynt.',
-    'Byäldsten: Den lila portalen leder till en gruva med diamanter!',
+    'Byäldsten: Den lila portalen leder till en gruva med diamanter! Det finns fler portaler till andra världar.',
     'Byäldsten: När det blir mörkt kommer busiga nattmonster. Men de är inte så starka.',
     'Så spelar du: Styr med pilarna (eller joysticken).',
     'Tryck på KNAPPEN för att slå, prata och öppna kistor.',

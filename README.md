@@ -41,7 +41,13 @@ Filerna är vanliga skript, inte moduler. Därför fungerar spelet både på Git
 ## Det här finns i spelet
 
 - **Byn, Berget och Toppen** med tre tempel, ledtrådar och Monsterkungen.
-- **Portaler**: portalen i Byn leder till *Gruvvärlden*, portalen på Toppen till *Molnvärlden*.
+- **Portaler**: en skylt vid varje portal visar vart den går.
+  - Byn ↔ Gruvvärlden ↔ Djungeln
+  - Toppen ↔ Molnvärlden ↔ Godislandet
+  - Berget ↔ Isvärlden
+- **Isvärlden**: isen är hal så man glider. Hitta pingvinens 5 isstjärnor och få ett extra hjärta.
+- **Djungeln**: plocka apans 6 bananer och få diamanter och mynt.
+- **Godislandet**: hitta bagarens 8 godisbitar och få hälsodrycker och mynt.
 - **Gruvvärlden**: prata med gruvarbetaren och få en hacka. Hugg diamanter (10 p) och guld (5 p). Vid 100 poäng är världen klarad.
 - **Hus**: köp huset i Byn eller flytta in i den övergivna stugan i Bergspasset. Sov i sängen för att hoppa över natten. Svimmar du vaknar du hemma.
 - **Dag och natt**: när det mörknar kommer mosstroll och spöken fram utomhus. När solen går upp flyr de.

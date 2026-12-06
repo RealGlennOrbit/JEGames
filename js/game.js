@@ -33,6 +33,9 @@ const INTRO = {
   gruva: ['Du kliver ut ur portalen i GRUVVÄRLDEN!', 'Här under marken finns diamanter. Prata med gruvarbetaren!'],
   moln: ['Du svävar ut på mjuka moln... Det här är MOLNVÄRLDEN!', 'En mäktig sfinx bor här. Hon älskar gåtor.'],
   passet: ['Du har hittat ett hemligt BERGSPASS bakom grottorna!', 'Där borta står en gammal stuga. Undrar om någon bor där?'],
+  is: ['Brrr! Du kliver ut i ISVÄRLDEN.', 'Akta! Isen är hal, så du glider när du går. Prata med pingvinen!'],
+  djungel: ['Du kliver ut i den varma DJUNGELN!', 'Det låter som en apa någonstans. Gå och säg hej!'],
+  godis: ['Mmm, det luktar sött! Det här är GODISLANDET!', 'Allt är gjort av godis. Bagaren vill visst ha hjälp.'],
   g0: ['Det är kallt och mörkt i Bergsgrottan...', 'Någonstans längre in sägs det finnas en väg ut i bergen.'],
 };
 function changeMap(id, tx, ty) {
@@ -45,6 +48,9 @@ function changeMap(id, tx, ty) {
     if (grid[y][x] === 'O') portalFx.push({ x: x * T + 8, y: y * T + 8 });
   }
   if (!visited.has(id)) { visited.add(id); if (INTRO[id]) say(INTRO[id]); }
+  P.vx = P.vy = 0;
+  for (const [x, y] of cur.items || []) if (!questGot.has(`${id}:${x},${y}`))
+    picks.push({ kind: 'quest', item: QUESTS[id].item, key: `${id}:${x},${y}`, x: x * T + 3, y: y * T + 3, w: 10, h: 10, t: Math.random() * 6 });
   if (cur.mon) spawnMonsters(cur.mon, tx, ty);
   if (cur.boss) {
     if (!bossDead) {
@@ -121,7 +127,7 @@ function nearInteract() {
 }
 const PROMPTS = { C: 'Öppna kistan', S: 'Gå in i butiken', U: 'Åk linbana upp (5 mynt)',
                   L: 'Åk linbana ner (gratis)', N: 'Prata', K: 'Titta', O: 'Gå genom portalen',
-                  h: 'Gå in i huset', V: 'Byt saker', R: 'Läs gåtan', M: 'Prata', F: 'Prata med sfinxen' };
+                  h: 'Gå in i huset', V: 'Byt saker', I: 'Prata med pingvinen', J: 'Prata med apan', B: 'Prata med bagaren', R: 'Läs gåtan', M: 'Prata', F: 'Prata med sfinxen' };
 const promptFor = ch => '● ' + (ch === 'Z' ? (owned.has(cur.house) ? 'Sova' : 'Bo här?') : PROMPTS[ch]);
 const TIPS = [
   'Byäldsten: Tips! Håll in knappen för att byta vapen. Spjutet når långt!',
@@ -129,6 +135,7 @@ const TIPS = [
   'Byäldsten: Tips! Har du ett eget hus kan du sova där.',
   'Byäldsten: Tips! Gåtstenarna ger mynt om du svarar rätt.',
   'Byäldsten: Tips! Grottan på Berget leder till ett hemligt ställe.',
+  'Byäldsten: Tips! Det finns portaler på Berget, på Toppen, i gruvan och bland molnen. Skylten visar vart de går.',
 ];
 
 function npcLines() {
@@ -166,7 +173,8 @@ function interact() {
   } else if (ch === 'N') say(elderLines());
   else if (ch === 'S') openShop('shop');
   else if (ch === 'V') openShop('trade');
-  else if (ch === 'O') startPortal(PORTALS[mapId]);
+  else if (ch === 'O') { const i = portalTiles(grid).findIndex(p => p.x === tx && p.y === ty); startPortal(cur.portals[i]); }
+  else if ('IJB'.includes(ch)) talkQuest();
   else if (ch === 'h') changeMap('hus_' + mapId, 9, 10);
   else if (ch === 'Z') useBed();
   else if (ch === 'R') riddleStone(tx, ty);
@@ -179,8 +187,22 @@ function interact() {
   } else if (ch === 'L') startTravel(DOWN[mapId], 'U', false);
 }
 function startPortal(dest) {
-  const g = world[dest].grid, o = findTile(g, 'O'), a = freeNear(g, o.x, o.y);
+  if (!dest) return;
+  // kom ut vid den portal i nästa värld som leder tillbaka hit
+  const g = world[dest].grid, list = portalTiles(g), back = (world[dest].portals || []).indexOf(mapId);
+  const o = list[Math.max(0, back)], a = freeNear(g, o.x, o.y);
   portal = { t: 0, dest, ax: a.x, ay: a.y }; state = 'portal';
+}
+const questCount = id => (world[id].items || []).filter(([x, y]) => questGot.has(`${id}:${x},${y}`)).length;
+function talkQuest() {
+  const q = QUESTS[mapId], got = questCount(mapId);
+  if (questDone.has(mapId)) { say([`${q.who}: Tack för hjälpen! Kom och hälsa på igen.`]); return; }
+  if (got >= q.n) {
+    say(q.thanks, () => { questDone.add(mapId); q.reward(); toastMsg(`${SHORT[mapId]} är klarad!`); });
+    return;
+  }
+  if (!questMet.has(mapId)) { questMet.add(mapId); say(q.hello.concat([`Du har hittat ${got} av ${q.n} ${q.things}.`])); return; }
+  say([`${q.who}: Du har hittat ${got} av ${q.n} ${q.things}. Fortsätt leta!`]);
 }
 function useBed() {
   const hid = cur.house, h = HOUSES[hid];
@@ -362,7 +384,14 @@ function updatePlay(dt) {
     P.walk += dt;
   }
   const sp = hero.speed * (P.atk > 0 ? 0.4 : 1);
-  moveEnt(P, mx * sp * dt + P.kx * dt, my * sp * dt + P.ky * dt);
+  if (cur.theme === 'is') {
+    // Halt på isen: man glider lite innan man stannar
+    const k = Math.min(1, 2.5 * dt);
+    P.vx += (mx * sp * 1.1 - P.vx) * k; P.vy += (my * sp * 1.1 - P.vy) * k;
+    const ox = P.x, oy = P.y;
+    moveEnt(P, P.vx * dt + P.kx * dt, P.vy * dt + P.ky * dt);
+    if (P.x === ox) P.vx = 0; if (P.y === oy) P.vy = 0;
+  } else moveEnt(P, mx * sp * dt + P.kx * dt, my * sp * dt + P.ky * dt);
   P.kx *= Math.max(0, 1 - 8 * dt); P.ky *= Math.max(0, 1 - 8 * dt);
   P.atk -= dt; P.cd -= dt; P.inv -= dt;
 
@@ -490,6 +519,11 @@ function updatePlay(dt) {
       p.taken = true;
       if (p.kind === 'coin') { P.coins++; poof(p.x + 3, p.y + 3, '#ffd84a', 3); }
       else if (p.kind === 'potion') { P.potions++; toastMsg('Du hittade en hälsodryck!'); }
+      else if (p.kind === 'quest') {
+        questGot.add(p.key); const q = QUESTS[mapId], n = questCount(mapId);
+        poof(p.x + 5, p.y + 5, '#fff6b0', 10);
+        toastMsg(n >= q.n ? `Alla ${q.things}! Gå till ${q.who.toLowerCase()}.` : `${n} av ${q.n} ${q.things}!`);
+      }
       else if (p.kind === 'treasure') { state = 'win'; return; }
     }
   }

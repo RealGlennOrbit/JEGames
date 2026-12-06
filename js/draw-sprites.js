@@ -162,6 +162,22 @@ function drawPick(p) {
     ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + 3 + bob, w + 1, 4, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + 3 + bob, w, 3, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff6b0'; ctx.fillRect(p.x + 2, p.y + 1 + bob, 1, 2);
+  } else if (p.kind === 'quest') {
+    const x = p.x + 5, y = p.y + 5 + bob;
+    ctx.fillStyle = 'rgba(255,255,200,.3)'; ctx.beginPath(); ctx.arc(x, y, 8 + Math.sin(p.t * 4), 0, 7); ctx.fill();
+    if (p.item === 'star') {
+      ctx.fillStyle = '#1b1410'; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + p.t, r = i % 2 ? 3 : 7; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      ctx.fill(); ctx.fillStyle = '#9ff0ff'; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + p.t, r = i % 2 ? 2.2 : 5.8; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      ctx.fill();
+    } else if (p.item === 'banana') {
+      ctx.strokeStyle = '#1b1410'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(x, y - 4, 7, .5, 2.6); ctx.stroke();
+      ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - 4, 7, .5, 2.6); ctx.stroke();
+      ctx.fillStyle = '#6a4a1a'; ctx.fillRect(x + 5, y - 1, 2, 2);
+    } else {
+      spr(ctx, x, y, [[-3, -3, 6, 6, '#ff5a9a'], [-6, -2, 3, 4, '#ff9ac8'], [3, -2, 3, 4, '#ff9ac8'], [-2, -2, 2, 2, '#fff', 1]]);
+    }
   } else if (p.kind === 'potion') {
     spr(ctx, p.x, p.y + bob, [[0, 3, 6, 5, '#e74c3c'], [2, 0, 2, 3, '#cccccc'], [1, 4, 1, 2, '#ff9a8a', 1]]);
   } else {
