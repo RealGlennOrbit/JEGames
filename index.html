@@ -14,9 +14,12 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
 <canvas id="c" width="640" height="480"></canvas>
 <script>
 // =====================================================================
-//  TVILLINGARNA OCH TEMPLENS SKATT  –  version 2
+//  TVILLINGARNA OCH TEMPLENS SKATT  –  version 4: Portalernas värld
 //  Äventyrsspel för Raspberry Pi / gammal laptop. Öppna i webbläsaren.
 //  Världen och templens rum slumpas fram varje gång man startar spelet.
+//  Nytt: portaler till Gruvvärlden och Molnvärlden, hus att bo i,
+//  dag och natt med nattmonster, vapen att köpa och byta, gåtor och
+//  grottor i bergen.
 // =====================================================================
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -55,8 +58,10 @@ const HEROES = [
 // ---------- Rutor ----------
 // .=mark ,=stig f=blommor  #=sten/vägg T=lövträd Y=gran r=sten b=buske ~=vatten o=grop ^=spikfälla
 // P=tempelsten 1/2/3=tempeldörr S=butik U/L=linbana upp/ner C=kista N=byäldste K=ledtråd x=utgång D=uppgång
-const WALK = new Set('.,f123xD^'.split(''));
-const ACTIVE = 'CSLUNK';
+// O=portal h=hus V=handlare M=gruvarbetare F=sfinx R=gåtsten G=grotta v=gruvgång
+// Z=säng w=bord e=eldstad *=diamant &=guldmalm
+const WALK = new Set('.,f123xD^Gv'.split(''));
+const ACTIVE = 'CSLUNKOhVRMFZ';
 const DIRS4 = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 
 const THEMES = {
@@ -64,27 +69,51 @@ const THEMES = {
   berg:   { g: '#9a9a5e', g2: '#86874f', g3: '#b2b274', path: '#a8916a', wall: '#5e574f', wallTop: '#7b7368', rock: '#8a8278' },
   topp:   { g: '#e3ebf0', g2: '#c9d6df', g3: '#f7fbfd', path: '#b9c2cc', wall: '#6d7581', wallTop: '#8e96a2', rock: '#7d8590' },
   temple: { g: '#c9a66b', g2: '#a8864e', g3: '#d9b97f', path: '#a88a5a', wall: '#5e4020', wallTop: '#8a6a3a', rock: '#7a6a5a' },
+  gruva:  { g: '#7a6a55', g2: '#685a47', g3: '#8c7b64', path: '#9a8462', wall: '#3e342b', wallTop: '#574a3e', rock: '#77706a' },
+  gang:   { g: '#5a4836', g2: '#4a3a2a', g3: '#6a5642', path: '#6e5a44', wall: '#2e2218', wallTop: '#4a3826', rock: '#6e5e4e' },
+  grotta: { g: '#4f4b5c', g2: '#423e4e', g3: '#5e5a70', path: '#625c72', wall: '#26222e', wallTop: '#3a3546', rock: '#6a6478' },
+  moln:   { g: '#dcecff', g2: '#c4dcf5', g3: '#ffffff', path: '#b8d2ee', wall: '#9cbde2', wallTop: '#c9def5', rock: '#e8f2ff' },
+  hus:    { g: '#b0804a', g2: '#94693a', g3: '#c4925a', path: '#a8784a', wall: '#5a3a1e', wallTop: '#7a5230', rock: '#888888' },
 };
 
 // ---------- Utomhuskartor (fasta delar – resten slumpas) ----------
 const OPEN = 'T..................T';
+const BOX = '#..................#', ROCKS = '####################';
+// Ett rum med kanter av sten. mods = { radnummer: 'hela raden' }
+const boxRows = mods => Array.from({ length: 15 }, (_, y) => mods[y] || (y === 0 || y === 14 ? ROCKS : BOX));
 const OUT = {
   by: { name: 'Byn', theme: 'by', start: [9, 10], obst: ['T', 'T', 'T', 'b', 'b', 'r'], flowers: 12, pond: true, mon: null,
-    labels: [['BUTIK', 4.5, 4.55], ['TEMPEL 1', 9.5, 1.6], ['LINBANA', 17.5, 2.75]],
+    labels: [['BUTIK', 4.5, 4.55], ['TEMPEL 1', 9.5, 1.6], ['LINBANA', 17.5, 2.75], ['HANDLARE', 12.5, 6.6],
+             ['HUS TILL SALU', 14.5, 8.6], ['PORTAL', 3.5, 11.6]],
     rows: ['TTTTTTTTTTTTTTTTTTTT', 'T.......PPP......U.T', 'T.......P1P........T', OPEN,
-           'T..SSS.............T', 'T..SSS.............T', OPEN, 'T......N...........T',
-           OPEN, OPEN, OPEN, OPEN, OPEN, OPEN, 'TTTTTTTTTTTTTTTTTTTT'] },
+           'T..SSS.............T', 'T..SSS.............T', OPEN, 'T......N....V......T',
+           OPEN, 'T............hhh...T', 'T............hhh...T', OPEN, 'T..O...............T', OPEN, 'TTTTTTTTTTTTTTTTTTTT'] },
   berg: { name: 'Berget', theme: 'berg', obst: ['r', 'r', 'Y', 'Y', 'b'], flowers: 6, pond: false,
     mon: { n: [3, 4], pool: ['slime', 'bat', 'spider'] },
-    labels: [['TEMPEL 2', 7.5, 1.6], ['LINBANA', 16.5, 2.75], ['LINBANA', 2.5, 12.9]],
-    rows: ['####################', '#.....PPP.......U..#', '#.....P2P..........#'].concat(
-          Array(10).fill('#..................#'), ['#.L................#', '####################']) },
+    labels: [['TEMPEL 2', 7.5, 1.6], ['LINBANA', 16.5, 2.75], ['LINBANA', 2.5, 12.9], ['GROTTA', 18.3, 6.6]],
+    rows: boxRows({ 1: '#.....PPP.......U..#', 2: '#.....P2P..........#', 7: '#..................G',
+                    10: '#..........R.......#', 13: '#.L................#' }) },
   topp: { name: 'Toppen', theme: 'topp', obst: ['r', 'Y', 'Y', 'r'], flowers: 0, pond: false,
     mon: { n: [3, 5], pool: ['bat', 'spider', 'skeleton'] },
-    labels: [['TEMPEL 3', 9.5, 1.6], ['LINBANA', 17.5, 12.9]],
-    rows: ['####################', '#......PPPPP.......#', '#......PP3PP.......#'].concat(
-          Array(10).fill('#..................#'), ['#................L.#', '####################']) },
+    labels: [['TEMPEL 3', 9.5, 1.6], ['LINBANA', 17.5, 12.9], ['PORTAL', 3.5, 6.6]],
+    rows: boxRows({ 1: '#......PPPPP.......#', 2: '#......PP3PP.......#', 7: '#..O...............#',
+                    10: '#.............R....#', 13: '#................L.#' }) },
+  passet: { name: 'Bergspasset', theme: 'berg', from: 'G', obst: ['r', 'r', 'Y', '#', 'r', 'b'], flowers: 4, pond: false,
+    mon: { n: [2, 3], pool: ['spider', 'bat', 'slime'] },
+    labels: [['STUGA', 12, 1.6], ['GROTTA', 1.3, 6.6]],
+    rows: boxRows({ 2: '#..........hhh.....#', 3: '#..........hhh.....#', 7: 'G..................#', 10: '#....R.............#' }) },
+  gruva: { name: 'Gruvvärlden', theme: 'gruva', from: 'O', obst: ['r', 'r', 'r', '#'], flowers: 0, pond: false, mon: null,
+    labels: [['GRUVAN', 9.5, 3.75], ['GRUVARBETAREN', 3.5, 4.6], ['PORTAL', 16.5, 10.6]],
+    rows: boxRows({ 1: '#.......###........#', 2: '#.......#v#........#', 5: '#..M...............#', 11: '#...............O..#' }) },
+  moln: { name: 'Molnvärlden', theme: 'moln', from: 'O', obst: ['r', 'r', 'r'], flowers: 0, pond: false, mon: null,
+    labels: [['SFINXEN', 9.5, 1.6], ['PORTAL', 9.5, 11.6]],
+    rows: boxRows({ 2: '#........F.........#', 7: '#...R..........R...#', 12: '#........O.........#' }) },
 };
+const PORTALS = { by: 'gruva', gruva: 'by', topp: 'moln', moln: 'topp' };
+const HOUSES = { by: { name: 'Huset i byn', price: 30 }, passet: { name: 'Den övergivna stugan', price: 0 } };
+const HOUSE_ROWS = [ROCKS, ROCKS, ROCKS, ROCKS,
+  '####.Z.....e....####', '####............####', '####.....ww.....####', '####............####',
+  '####..........C.####', '####............####', '####............####', '#########xx#########', ROCKS, ROCKS, ROCKS];
 const TEMPLES = {
   1: { rooms: 2, mon: { n: [3, 4], pool: ['slime', 'slime', 'bat', 'spider'] } },
   2: { rooms: 3, mon: { n: [4, 5], pool: ['slime', 'bat', 'spider', 'skeleton'] } },
@@ -164,11 +193,11 @@ function genOutdoor(id) {
     const targets = [];
     for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) {
       const ch = g[y][x];
-      if ('123ULN'.includes(ch) || (ch === 'S' && g[y][x - 1] === 'S' && g[y][x + 1] === 'S' && g[y + 1][x] === '.')) {
+      if ('123ULNVORMFGv'.includes(ch) || ((ch === 'S' || ch === 'h') && g[y][x - 1] === ch && g[y][x + 1] === ch && g[y + 1][x] === '.')) {
         const a = accessTile(g, x, y); if (a) targets.push(a);
       }
     }
-    const st = o.start ? { x: o.start[0], y: o.start[1] } : (() => { const l = findTile(g, 'L'); return accessTile(g, l.x, l.y); })();
+    const st = o.start ? { x: o.start[0], y: o.start[1] } : (() => { const l = findTile(g, o.from || 'L'); return accessTile(g, l.x, l.y); })();
     ring(st.x, st.y); targets.forEach(t => ring(t.x, t.y));
     targets.forEach(t => carve(g, st, t, prot));
     if (o.pond && Math.random() < .75) placeBlob(g, prot, '~', R(3, 4), R(2, 3));
@@ -185,7 +214,7 @@ function genOutdoor(id) {
     if (ok || at === 79) {
       const chests = {};
       if (chest) chests[chest.x + ',' + chest.y] = id === 'by' ? { coins: R(12, 18) } : { coins: R(14, 24), potion: Math.random() < .4 };
-      return { id, kind: 'out', name: o.name, theme: o.theme, grid: g, labels: o.labels, mon: o.mon, chests, torches: [] };
+      return { id, kind: 'out', name: o.name, theme: o.theme, grid: g, labels: o.labels, mon: o.mon, chests, torches: [], house: HOUSES[id] ? id : null };
     }
   }
 }
@@ -248,15 +277,96 @@ function genRoom(n, k) {
         const t = cand.pop(); if (torches.every(o => Math.abs(o.y - t.y) > 30 || o.x !== t.x)) torches.push(t);
       }
       return { id: `t${n}r${k}`, kind: 'room', temple: n, room: k, total, last, boss, theme: 'temple', grid: g, chests, torches,
+               up: last ? null : `t${n}r${k + 1}`, down: k > 0 ? `t${n}r${k - 1}` : { map: PARENT[n], door: String(n) },
                name: boss ? 'Monsterkungens sal' : `Tempel ${n} · rum ${k + 1}/${total}`,
                mon: boss ? null : TEMPLES[n].mon,
                labels: last ? [['UTGÅNG', 10, 14.75]] : [['UTGÅNG', 10, 14.75], ['VIDARE', 10, 1.6]] };
     }
   }
 }
+// Grottor och gruvgångar: ett rum med utgång nere och trappa uppe.
+function genDeep(o) {
+  for (let at = 0; at < 100; at++) {
+    const g = [];
+    for (let y = 0; y < 15; y++) { g.push([]); for (let x = 0; x < 20; x++) g[y].push(x === 0 || y === 0 || x === 19 || y === 14 ? '#' : '.'); }
+    for (let x = 9; x <= 11; x++) { g[14][x] = 'x'; g[0][x] = 'D'; }
+    const prot = new Set();
+    for (let y = 11; y <= 13; y++) for (let x = 8; x <= 12; x++) prot.add(x + ',' + y);
+    for (let y = 1; y <= 3; y++) for (let x = 8; x <= 12; x++) prot.add(x + ',' + y);
+    pick(PATTERNS)(g, prot);
+    const chests = {}, need = [];
+    o.extra(g, prot, chests, need);
+    const reach = bfs(g, 10, 13);
+    let ok = reach.size > 90 && reach.has('10,1');
+    for (const key in chests) { const [x, y] = key.split(',').map(Number); if (!chestReach(reach, x, y)) ok = false; }
+    for (const [x, y] of need) if (!chestReach(reach, x, y)) ok = false;
+    if (ok || at === 99) {
+      const torches = [], cand = [];
+      for (let y = 2; y <= 12; y++) {
+        if (WALK.has(g[y][1])) cand.push({ x: 13, y: y * T + 6 });
+        if (WALK.has(g[y][18])) cand.push({ x: 19 * T + 3, y: y * T + 6 });
+      }
+      shuffle(cand);
+      for (let i = 0, c = R(2, 3); i < c && cand.length; i++) {
+        const t = cand.pop(); if (torches.every(q => Math.abs(q.y - t.y) > 30 || q.x !== t.x)) torches.push(t);
+      }
+      return { id: o.id, kind: 'room', cave: true, mine: !!o.mine, lock: !!o.lock, theme: o.theme, grid: g, chests, torches,
+               name: o.name, mon: o.mon, labels: o.labels, up: o.up, down: o.down };
+    }
+  }
+}
+function placeOre(g, prot, need, ch, n) {
+  for (let i = 0; i < n; i++) { const p = randFree(g, prot); if (p) { g[p.y][p.x] = ch; need.push([p.x, p.y]); } }
+}
+function genCave(k) {
+  return genDeep({
+    id: 'g' + k, name: `Bergsgrottan · ${k + 1}/3`, theme: 'grotta', lock: k === 1,
+    mon: { n: [2, 4], pool: ['bat', 'bat', 'spider', 'slime'] },
+    up: k < 2 ? 'g' + (k + 1) : { map: 'passet', door: 'G' },
+    down: k > 0 ? 'g' + (k - 1) : { map: 'berg', door: 'G' },
+    labels: [['TILLBAKA', 10, 14.75], [k < 2 ? 'DJUPARE IN' : 'UT I BERGEN', 10, 1.6]],
+    extra: (g, prot, chests, need) => {
+      if (k === 1) { g[2][14] = 'R'; need.push([14, 2]); }
+      if (k === 2 || Math.random() < .5) {
+        const p = randFree(g, prot);
+        if (p) { g[p.y][p.x] = 'C'; chests[p.x + ',' + p.y] = { coins: R(12, 20), potion: k === 2 }; }
+      }
+    },
+  });
+}
+function genMine(k) {
+  return genDeep({
+    id: 'm' + k, name: `Gruvan · nivå ${k}`, theme: 'gang', mine: true,
+    mon: { n: [2, Math.min(5, 1 + k)], pool: k < 3 ? ['slime', 'bat', 'bat'] : ['slime', 'bat', 'spider', 'skeleton'] },
+    up: 'm' + (k + 1), down: k > 1 ? 'm' + (k - 1) : { map: 'gruva', door: 'v' },
+    labels: [['UPP', 10, 14.75], ['DJUPARE', 10, 1.6]],
+    extra: (g, prot, chests, need) => {
+      placeOre(g, prot, need, '*', R(3, 4) + Math.min(2, k - 1));
+      placeOre(g, prot, need, '&', R(1, 3));
+      if (Math.random() < .35) { const p = randFree(g, prot); if (p) { g[p.y][p.x] = 'C'; chests[p.x + ',' + p.y] = { coins: R(8, 14), potion: Math.random() < .5 }; } }
+    },
+  });
+}
+function findDoor(g, ch) {
+  for (let y = 1; y < 14; y++) for (let x = 1; x < 19; x++)
+    if (g[y][x] === ch && g[y][x - 1] === ch && g[y][x + 1] === ch && g[y + 1][x] !== ch) return { x, y };
+  return findTile(g, ch);
+}
+function genHouse(pid, out) {
+  const d = findDoor(out.grid, 'h');
+  return { id: 'hus_' + pid, kind: 'room', cozy: true, house: pid, theme: 'hus', grid: gridFrom(HOUSE_ROWS),
+           chests: { '14,8': { coins: R(6, 12), potion: true } }, torches: [{ x: 11 * T + 8, y: 4 * T + 4 }],
+           name: HOUSES[pid].name, mon: null, labels: [['UT', 10, 11.8]], up: null, down: { map: pid, at: [d.x, d.y + 1] } };
+}
+function ensureMap(id) {
+  if (!world[id] && /^m\d+$/.test(id)) world[id] = genMine(+id.slice(1));
+}
 function genWorld() {
-  const w = { by: genOutdoor('by'), berg: genOutdoor('berg'), topp: genOutdoor('topp') };
+  const w = {};
+  for (const id in OUT) w[id] = genOutdoor(id);
   for (const n of [1, 2, 3]) for (let k = 0; k < TEMPLES[n].rooms; k++) { const r = genRoom(n, k); w[r.id] = r; }
+  for (let k = 0; k < 3; k++) { const r = genCave(k); w[r.id] = r; }
+  for (const pid in HOUSES) { const r = genHouse(pid, w[pid]); w[r.id] = r; }
   return w;
 }
 
@@ -266,13 +376,84 @@ let mapId = 'by', grid = null, mons = [], picks = [], parts = [], shots = [], wa
 let opened = new Set(), clues = new Set(), bossDead = false, bossMet = false, pillarHits = {};
 let dialog = null, shop = null, travel = null, toast = null, mapLabelT = 0, playTime = 0, spikeT = 0;
 let shakeT = 0, shakeM = 0, fadeT = 0, gameT = 0, stunHint = false, clangHint = 0;
+let arrows = [], portalFx = [], choice = null, portal = null;
+let dayT = 0, daySeg = 0, nightT = 2;
+let riddlesSolved = new Set(), usedRiddles = new Set(), unlocked = new Set(), owned = new Set(), visited = new Set();
+let oreHits = {}, mineHint = 0, mineDone = false, minerMet = false, minerPaid = false, sphinxDone = false, riddleCount = 0;
 const START = [9, 10];
+const DAY_LEN = 200;   // sekunder för ett helt dygn
+
+// ---------- Vapen ----------
+// spr: figur som pekar åt höger [x, y, b, h, färg, ingenKontur]
+const WEAPONS = {
+  tra:     { n: 'Träsvärd',     dmg: 0, cd: 1,    spr: [[6, -1, 10, 3, '#c9a36a'], [4, -3, 2, 7, '#8b5a2b'], [2, -1, 3, 3, '#5a3a1a']] },
+  jarn:    { n: 'Järnsvärd',    dmg: 1, cd: 1,    spr: [[6, -1, 11, 3, '#bcd4ff'], [4, -3, 2, 7, '#8b5a2b'], [2, -1, 3, 3, '#5a3a1a']] },
+  yxa:     { n: 'Stridsyxa',    dmg: 2, cd: 1.6, kb: 1.5, spr: [[2, -1, 14, 2, '#8b5a2b'], [12, -6, 5, 9, '#9aa3ad'], [16, -5, 1, 7, '#e8eef4', 1]] },
+  spjut:   { n: 'Spjut',        dmg: 1, cd: 1.15, long: true, spr: [[0, -1, 22, 2, '#8b5a2b'], [21, -2, 6, 4, '#cfd8e2']] },
+  bage:    { n: 'Pilbåge',      dmg: 0, cd: 1.5, bow: true, spr: [[4, -7, 2, 14, '#8b5a2b'], [2, -8, 2, 2, '#8b5a2b'], [2, 6, 2, 2, '#8b5a2b'], [6, -7, 1, 14, '#eeeeee', 1]] },
+  hacka:   { n: 'Hacka',        dmg: 0, cd: 1.2, mine: true, spr: [[2, -1, 12, 2, '#8b5a2b'], [11, -6, 3, 12, '#8a8f99'], [12, -6, 1, 3, '#c8ced6', 1]] },
+  diamant: { n: 'Diamantsvärd', dmg: 3, cd: .85, spr: [[6, -1, 13, 3, '#7ff0ff'], [7, 0, 11, 1, '#e8ffff', 1], [4, -3, 2, 7, '#4a3a8a'], [2, -1, 3, 3, '#2a1e5a']] },
+};
+const hasW = k => P.weapons.includes(k);
+function giveWeapon(k) { if (!hasW(k)) P.weapons.push(k); P.weapon = k; }
+// Vrid en figur som pekar åt höger till rätt håll
+function rotRects(rs, dir) {
+  return rs.map(([x, y, w, h, c, f]) => dir === 'right' ? [x, y, w, h, c, f] : dir === 'left' ? [-x - w, y, w, h, c, f]
+    : dir === 'down' ? [-y - h, x, h, w, c, f] : [y, -x - w, h, w, c, f]);
+}
+
+// ---------- Gåtor ---------- (första svaret är det rätta)
+const RIDDLES = [
+  { q: 'Vad blir blötare ju mer det torkar?', o: ['En handduk', 'Regnet', 'En sten'] },
+  { q: 'Vad har tänder men kan inte bita?', o: ['En kam', 'En haj', 'En hund'] },
+  { q: 'Vad går upp men kommer aldrig ner igen?', o: ['Åldern', 'Solen', 'En hiss'] },
+  { q: 'Vad har en hals men inget huvud?', o: ['En flaska', 'En giraff', 'En svan'] },
+  { q: 'Ju fler du tar, desto fler lämnar du efter dig. Vad är det?', o: ['Steg', 'Kakor', 'Mynt'] },
+  { q: 'Vad har tangenter men kan inte låsa upp någon dörr?', o: ['Ett piano', 'En nyckelknippa', 'En kista'] },
+  { q: 'Vad kan man fånga men aldrig kasta?', o: ['En förkylning', 'En boll', 'En fisk'] },
+  { q: 'Vem går på fyra ben på morgonen, två mitt på dagen och tre på kvällen?', o: ['Människan', 'Hunden', 'Spindeln'] },
+  { q: 'Vad har ett öga men kan inte se?', o: ['En synål', 'En uggla', 'En pirat'] },
+  { q: 'Hur många månader har 28 dagar?', o: ['Alla tolv', 'Bara en', 'Två stycken'] },
+  { q: 'Vad blir större ju mer du tar bort från det?', o: ['Ett hål', 'En sten', 'En kaka'] },
+  { q: 'Vad springer men har inga ben?', o: ['En bäck', 'En katt', 'En stol'] },
+  { q: 'Vad är lätt som en fjäder, men ingen kan hålla det länge?', o: ['Andan', 'En fjäder', 'En ballong'] },
+  { q: 'Vad har fyra ben på dagen men går ingenstans?', o: ['Ett bord', 'En häst', 'En myra'] },
+  { q: 'Vad är svart när du köper det, rött när du använder det och grått när du slänger det?', o: ['Grillkol', 'En tomat', 'En penna'] },
+  { q: 'Vad kommer en gång i minuten, två gånger i ett ögonblick men aldrig på tusen år?', o: ['Bokstaven M', 'En fågel', 'Regnet'] },
+  { q: 'Vad har en botten högst upp?', o: ['Dina ben', 'En kopp', 'En båt'] },
+  { q: 'Vad kan resa jorden runt men stannar ändå hela tiden i ett hörn?', o: ['Ett frimärke', 'Ett flygplan', 'En spindel'] },
+];
+function nextRiddle() {
+  if (usedRiddles.size >= RIDDLES.length) usedRiddles.clear();
+  let i; do { i = R(0, RIDDLES.length - 1); } while (usedRiddles.has(i));
+  usedRiddles.add(i); return RIDDLES[i];
+}
+function askRiddle(title, onRight, onWrong) {
+  const r = nextRiddle(), opts = shuffle(r.o.slice());
+  ask(title, r.q, opts, i => (opts[i] === r.o[0] ? onRight : onWrong)());
+}
+function ask(title, text, opts, onPick) { choice = { title, text, opts, sel: 0, onPick }; state = 'choice'; }
+
+// ---------- Dag och natt ----------
+const dayPhase = () => (dayT % DAY_LEN) / DAY_LEN;
+function darkness() {
+  const p = dayPhase();
+  if (p < .5) return 0;
+  if (p < .6) return (p - .5) / .1;
+  if (p < .9) return 1;
+  return 1 - (p - .9) / .1;
+}
+const dayName = () => { const p = dayPhase(); return p < .5 ? 'DAG' : p < .6 ? 'KVÄLL' : p < .9 ? 'NATT' : 'GRYNING'; };
 
 function newGame() {
   P = { x: 0, y: 0, w: 10, h: 10, dir: 'down', hp: 10, maxHp: 10, coins: 10, potions: 1,
-        sword: false, shield: false, heart: false, atk: 0, cd: 0, inv: 0, kx: 0, ky: 0, hits: null, walk: 0 };
+        weapons: ['tra'], weapon: 'tra', gems: 0, minePts: 0, lamp: false, home: null,
+        shield: false, heart: false, atk: 0, cd: 0, inv: 0, kx: 0, ky: 0, hits: null, walk: 0 };
   world = genWorld();
   opened = new Set(); clues = new Set(); bossDead = false; bossMet = false; playTime = 0; stunHint = false; clangHint = 0;
+  riddlesSolved = new Set(); usedRiddles = new Set(); unlocked = new Set(); owned = new Set(); visited = new Set(['by']);
+  oreHits = {}; mineDone = false; minerMet = false; minerPaid = false; sphinxDone = false; riddleCount = 0;
+  dayT = DAY_LEN * .05; daySeg = 0; nightT = 2;
   state = 'play';
   changeMap('by', START[0], START[1]);
   const other = HEROES.find(h => h !== hero).name;
@@ -282,7 +463,9 @@ function newGame() {
     'Byäldsten: Monster har synts vid de tre templen. Där inne kanske det finns ledtrådar.',
     'Byäldsten: Templen har flera rum. Gå uppför trappan längst upp för att komma vidare.',
     'Byäldsten: Linbanan tar dig upp till Berget och Toppen. Upp kostar 5 mynt, ner är gratis.',
-    'Styrning: Pilar/WASD = gå · Mellanslag = svärd · E = öppna/prata · H = hälsodryck',
+    'Byäldsten: Den lila portalen här i byn leder till en annan värld. Där finns visst en gruva full av diamanter!',
+    'Byäldsten: Och akta dig när det blir mörkt. Då kryper nattens monster fram!',
+    'Styrning: Pilar/WASD = gå · Mellanslag = slå · E = öppna/prata · H = hälsodryck · Q = byt vapen',
   ]);
 }
 
@@ -293,6 +476,8 @@ const MSTATS = {
   spider:   { w: 12, h: 8,  hp: 3, dmg: 2, sp: 150 },
   skeleton: { w: 10, h: 12, hp: 4, dmg: 2, sp: 30 },
   boss:     { w: 24, h: 24, hp: 30, dmg: 3, sp: 30 },
+  zombie:   { w: 10, h: 12, hp: 4, dmg: 2, sp: 24 },
+  ghost:    { w: 10, h: 10, hp: 2, dmg: 1, sp: 38 },
 };
 function makeMon(type, px, py) {
   const st = MSTATS[type];
@@ -310,11 +495,22 @@ function spawnMonsters(spec, tx, ty) {
   for (let i = 0; i < n && i < c.length; i++) mons.push(monAtTile(pick(spec.pool), c[i][0], c[i][1]));
 }
 
+const INTRO = {
+  gruva: ['Du kliver ut ur portalen i GRUVVÄRLDEN!', 'Här under marken finns diamanter. Prata med gruvarbetaren!'],
+  moln: ['Du svävar ut på mjuka moln... Det här är MOLNVÄRLDEN!', 'En mäktig sfinx bor här. Hon älskar gåtor.'],
+  passet: ['Du har hittat ett hemligt BERGSPASS bakom grottorna!', 'Där borta står en gammal stuga. Undrar om någon bor där?'],
+  g0: ['Det är kallt och mörkt i Bergsgrottan...', 'Någonstans längre in sägs det finnas en väg ut i bergen.'],
+};
 function changeMap(id, tx, ty) {
   mapId = id; cur = world[id]; grid = cur.grid.map(r => r.slice());
   P.x = tx * T + 3; P.y = ty * T + 3; P.kx = P.ky = 0;
-  mons = []; picks = []; parts = []; shots = []; waves = []; floats = []; pillarHits = {}; spikes = [];
-  for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) if (grid[y][x] === '^') spikes.push({ x, y, off: ((x + y) % 2) * 1.2 });
+  mons = []; picks = []; parts = []; shots = []; waves = []; floats = []; pillarHits = {}; spikes = []; arrows = []; portalFx = [];
+  nightT = 2;
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) {
+    if (grid[y][x] === '^') spikes.push({ x, y, off: ((x + y) % 2) * 1.2 });
+    if (grid[y][x] === 'O') portalFx.push({ x: x * T + 8, y: y * T + 8 });
+  }
+  if (!visited.has(id)) { visited.add(id); if (INTRO[id]) say(INTRO[id]); }
   if (cur.mon) spawnMonsters(cur.mon, tx, ty);
   if (cur.boss) {
     if (!bossDead) {
@@ -365,12 +561,12 @@ function floatTxt(x, y, text, col) { floats.push({ x, y, text, col, t: .9 }); }
 const bone = (x, y, a, sp) => ({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: 0, t: 3 });
 
 function swordRect() {
-  const c = ctr(P);
+  const c = ctr(P), long = WEAPONS[P.weapon].long, L = long ? 26 : 14, B = long ? 10 : 16;
   switch (P.dir) {
-    case 'down':  return { x: c.x - 8, y: c.y + 3, w: 16, h: 14 };
-    case 'up':    return { x: c.x - 8, y: c.y - 17, w: 16, h: 14 };
-    case 'left':  return { x: c.x - 17, y: c.y - 8, w: 14, h: 16 };
-    default:      return { x: c.x + 3, y: c.y - 8, w: 14, h: 16 };
+    case 'down':  return { x: c.x - B / 2, y: c.y + 3, w: B, h: L };
+    case 'up':    return { x: c.x - B / 2, y: c.y - 3 - L, w: B, h: L };
+    case 'left':  return { x: c.x - 3 - L, y: c.y - B / 2, w: L, h: B };
+    default:      return { x: c.x + 3, y: c.y - B / 2, w: L, h: B };
   }
 }
 
@@ -382,6 +578,7 @@ function nearInteract() {
     if (!ch || !ACTIVE.includes(ch)) continue;
     if (ch === 'C' && opened.has(`${mapId}:${tx},${ty}`)) continue;
     if (ch === 'K' && clues.has(cur.temple)) continue;
+    if (ch === 'R' && riddlesSolved.has(`${mapId}:${tx},${ty}`)) continue;
     const dx = Math.max(tx * T - c.x, 0, c.x - (tx * T + T)), dy = Math.max(ty * T - c.y, 0, c.y - (ty * T + T));
     const d = Math.hypot(dx, dy);
     if (d <= 8 && (!best || d < best.d)) best = { ch, tx, ty, d };
@@ -389,7 +586,16 @@ function nearInteract() {
   return best;
 }
 const PROMPTS = { C: 'E: Öppna kistan', S: 'E: Gå in i butiken', U: 'E: Åk linbana upp (5 mynt)',
-                  L: 'E: Åk linbana ner (gratis)', N: 'E: Prata', K: 'E: Undersök' };
+                  L: 'E: Åk linbana ner (gratis)', N: 'E: Prata', K: 'E: Undersök', O: 'E: Gå genom portalen',
+                  h: 'E: Gå in i huset', V: 'E: Byt och handla', R: 'E: Läs gåtan', M: 'E: Prata', F: 'E: Prata med sfinxen' };
+const promptFor = ch => ch === 'Z' ? (owned.has(cur.house) ? 'E: Sova (hoppa över natten)' : 'E: Bo här?') : PROMPTS[ch];
+const TIPS = [
+  'Byäldsten: Tips! Tryck Q för att byta vapen. Spjutet når långt och pilbågen skjuter på avstånd.',
+  'Byäldsten: Tips! Handlaren byter diamanter från gruvan mot fina vapen.',
+  'Byäldsten: Tips! Har du ett eget hus kan du sova där och vakna i morgonsolen.',
+  'Byäldsten: Tips! Gåtstenarna ger belöningar om du svarar rätt.',
+  'Byäldsten: Tips! Bakom grottan på Berget sägs det finnas ett hemligt bergspass.',
+];
 
 function npcLines() {
   if (bossDead) return ['Byäldsten: Ni är byns hjältar! Hämta skatten i templet på Toppen!'];
@@ -401,6 +607,7 @@ function npcLines() {
   return ['Byäldsten: Templet här i byn är första stället att leta. Var försiktig!',
           'Byäldsten: Spindlarna hoppar plötsligt. När de darrar – kliv åt sidan!'];
 }
+function elderLines() { return npcLines().concat([pick(TIPS)]); }
 
 function interact() {
   const it = nearInteract(); if (!it) return;
@@ -422,13 +629,90 @@ function interact() {
     text.push(clues.size === 2 ? 'Nu har du båda ledtrådarna! Dörren till templet på Toppen kan öppnas.'
                                : 'Det behövs en ledtråd till. Leta i det andra templet!');
     say(text);
-  } else if (ch === 'N') say(npcLines());
-  else if (ch === 'S') { shop = { sel: 0, msg: 'Välkommen! Vad vill du köpa?' }; state = 'shop'; }
+  } else if (ch === 'N') say(elderLines());
+  else if (ch === 'S') openShop('shop');
+  else if (ch === 'V') openShop('trade');
+  else if (ch === 'O') startPortal(PORTALS[mapId]);
+  else if (ch === 'h') changeMap('hus_' + mapId, 9, 10);
+  else if (ch === 'Z') useBed();
+  else if (ch === 'R') riddleStone(tx, ty);
+  else if (ch === 'M') talkMiner();
+  else if (ch === 'F') talkSphinx();
   else if (ch === 'U') {
     if (P.coins < 5) say(['Linbaneskötaren: Det kostar 5 mynt att åka upp.',
                           'Linbaneskötaren: Leta i kistor eller besegra monster så får du mynt!']);
     else { P.coins -= 5; startTravel(UP[mapId], 'L', true); }
   } else if (ch === 'L') startTravel(DOWN[mapId], 'U', false);
+}
+function startPortal(dest) {
+  const g = world[dest].grid, o = findTile(g, 'O'), a = freeNear(g, o.x, o.y);
+  portal = { t: 0, dest, ax: a.x, ay: a.y }; state = 'portal';
+}
+function useBed() {
+  const hid = cur.house, h = HOUSES[hid];
+  if (owned.has(hid)) {
+    P.home = hid; P.hp = P.maxHp;
+    const p = dayPhase(); if (p > .4) dayT = (Math.floor(dayT / DAY_LEN) + 1) * DAY_LEN + DAY_LEN * .02;
+    daySeg = 0; fadeT = 1.4;
+    say(['Zzz... zzz... Du sover gott i din säng.', 'God morgon! Solen skiner och du har full hälsa igen.']);
+    return;
+  }
+  const moveIn = () => {
+    owned.add(hid); P.home = hid; buildBg();
+    say([`Nu är ${h.name.toLowerCase()} ditt hem!`, 'Sov i sängen för att vila och hoppa över natten.',
+         'Om du svimmar vaknar du här hemma istället för i byn.']);
+  };
+  if (h.price === 0) ask('EN TOM STUGA', 'Stugan är övergiven och dammig, men sängen är skön. Vill du bo här?',
+                         ['Ja, jag flyttar in!', 'Nej tack'], i => { if (i === 0) moveIn(); });
+  else ask('HUS TILL SALU', `En skylt på sängen: "Till salu för ${h.price} mynt." Vill du köpa huset och bo här?`,
+           [`Ja, köp huset (${h.price} mynt)`, 'Nej tack'], i => {
+             if (i !== 0) return;
+             if (P.coins < h.price) say([`Du har bara ${P.coins} mynt. Huset kostar ${h.price}.`, 'Leta i kistor, lös gåtor eller hugga diamanter!']);
+             else { P.coins -= h.price; moveIn(); }
+           });
+}
+function riddleStone(tx, ty) {
+  const key = `${mapId}:${tx},${ty}`;
+  askRiddle('GÅTSTENEN', () => {
+    riddlesSolved.add(key); riddleCount++;
+    const coins = R(8, 14), potion = Math.random() < .35;
+    P.coins += coins; if (potion) P.potions = Math.min(5, P.potions + 1);
+    poof(tx * T + 8, ty * T + 8, '#c9a0ff', 14);
+    const lines = ['Gåtstenen lyser upp: RÄTT SVAR!', `Du får ${coins} mynt` + (potion ? ' och en hälsodryck!' : '!')];
+    if (cur.lock && !unlocked.has(mapId)) { unlocked.add(mapId); lines.push('Det mullrar... Trappan längre in är inte spärrad längre!'); }
+    buildBg(); say(lines);
+  }, () => say(['Gåtstenen blir mörk: Fel svar!', 'Tänk efter en stund och försök igen – då får du en ny gåta.']));
+}
+function talkMiner() {
+  if (!minerMet) {
+    say(['Gruvarbetaren: Hej på dig! Välkommen till Gruvvärlden!',
+         'Gruvarbetaren: Nere i gruvan finns DIAMANTER (10 poäng) och GULD (5 poäng).',
+         'Gruvarbetaren: Ta min gamla HACKA! Byt till den med Q och slå på stenarna med Mellanslag.',
+         'Gruvarbetaren: Får du ihop 100 poäng har du klarat Gruvvärlden. Ju djupare du går, desto fler diamanter!'],
+        () => { minerMet = true; giveWeapon('hacka'); toastMsg('Du fick en HACKA! (Q byter vapen)'); });
+  } else if (mineDone && !minerPaid) {
+    say(['Gruvarbetaren: 100 poäng! Du har klarat hela Gruvvärlden!',
+         'Gruvarbetaren: Här, ta min bästa GRUVLAMPA och 40 mynt. Med lampan ser du mycket mer på natten!'],
+        () => { minerPaid = true; P.lamp = true; P.coins += 40; toastMsg('Du fick en gruvlampa och 40 mynt!'); });
+  } else if (mineDone) say(['Gruvarbetaren: Du är den bästa gruvarbetare jag har sett! Diamanterna kan du byta hos handlaren i byn.']);
+  else say([`Gruvarbetaren: Du har ${P.minePts} av 100 poäng. Kämpa på!`,
+            'Gruvarbetaren: Handlaren i byn byter diamanter mot fina vapen, om du vill.']);
+}
+function talkSphinx() {
+  if (sphinxDone) { say(['Sfinxen: Du är klok, lilla vandrare. Kom tillbaka och lös gåtstenarna om du vill ha fler mynt.']); return; }
+  const round = n => askRiddle(`SFINXENS GÅTA ${n + 1} AV 3`, () => {
+    if (n < 2) say(['Sfinxen: Rätt! Men nu blir det svårare...'], () => round(n + 1));
+    else {
+      sphinxDone = true; riddleCount += 3;
+      const bow = !hasW('bage');
+      if (bow) giveWeapon('bage'); else P.coins += 40;
+      say(['Sfinxen: Tre rätt i rad! Du är verkligen klok.',
+           bow ? 'Sfinxen: Ta min magiska PILBÅGE. Med den kan du skjuta pilar på monster långt bort! (Q byter vapen)'
+               : 'Sfinxen: Du har redan en pilbåge, så du får 40 mynt istället.']);
+    }
+  }, () => say(['Sfinxen: Fel svar! Fundera en stund och prata med mig igen.']));
+  say(['Sfinxen: Välkommen, lilla vandrare, till Molnvärlden.',
+       'Sfinxen: Svara rätt på tre gåtor i rad, så får du en skatt av mig.'], () => round(0));
 }
 function startTravel(dest, station, up) {
   const g = world[dest].grid, st = findTile(g, station), a = freeNear(g, st.x, st.y);
@@ -446,7 +730,7 @@ function hurt(dmg, sx, sy) {
 
 function killMon(m) {
   const c = ctr(m);
-  poof(c.x, c.y, { slime: '#7ddc6a', bat: '#b07ad8', spider: '#6a4a3a', skeleton: '#f2efe4', boss: '#ff6a3a' }[m.type], m.type === 'boss' ? 30 : 8);
+  poof(c.x, c.y, { slime: '#7ddc6a', bat: '#b07ad8', spider: '#6a4a3a', skeleton: '#f2efe4', boss: '#ff6a3a', zombie: '#7fb069', ghost: '#e8eeff' }[m.type], m.type === 'boss' ? 30 : 8);
   if (m.type === 'boss') {
     bossDead = true; shake(0.8, 7);
     mons.forEach(o => { if (o !== m) { o.hp = 0; const oc = ctr(o); poof(oc.x, oc.y, '#b07ad8'); } });
@@ -456,7 +740,7 @@ function killMon(m) {
          'Monsterkungen försvann i ett moln av rök! Där han stod glimmar något...']);
     return;
   }
-  const n = { slime: R(1, 2), bat: R(0, 1), spider: R(1, 2), skeleton: R(2, 3) }[m.type];
+  const n = { slime: R(1, 2), bat: R(0, 1), spider: R(1, 2), skeleton: R(2, 3), zombie: R(1, 3), ghost: R(1, 2) }[m.type];
   for (let i = 0; i < n; i++) picks.push({ kind: 'coin', x: c.x - 3 + (Math.random() - .5) * 10, y: c.y - 3 + (Math.random() - .5) * 10, w: 6, h: 6, t: Math.random() * 6 });
   if (Math.random() < .08) picks.push({ kind: 'potion', x: c.x - 3, y: c.y - 3, w: 6, h: 8, t: 0 });
 }
@@ -547,7 +831,17 @@ function updatePlay(dt) {
   P.kx *= Math.max(0, 1 - 8 * dt); P.ky *= Math.max(0, 1 - 8 * dt);
   P.atk -= dt; P.cd -= dt; P.inv -= dt;
 
-  if (pressed(' ') && P.cd <= 0) { P.atk = 0.18; P.cd = hero.cd; P.hits = new Set(); }
+  const wp = WEAPONS[P.weapon];
+  if (pressed(' ') && P.cd <= 0) {
+    P.atk = 0.18; P.cd = hero.cd * wp.cd; P.hits = new Set(); P.mined = false;
+    if (wp.bow) fireArrow();
+  }
+  if (pressed('q')) {
+    if (P.weapons.length > 1) { const i = (P.weapons.indexOf(P.weapon) + 1) % P.weapons.length; P.weapon = P.weapons[i]; toastMsg(`Vapen: ${WEAPONS[P.weapon].n}  (${i + 1}/${P.weapons.length})`); }
+    else toastMsg('Du har bara ett vapen. Köp eller byt till dig fler!');
+  }
+  updateNight(dt);
+  mineHint -= dt;
   if (pressed('h')) {
     if (P.potions > 0 && P.hp < P.maxHp) { P.potions--; P.hp = Math.min(P.maxHp, P.hp + 6); toastMsg('Glugg glugg! Du mår bättre.'); const c = ctr(P); poof(c.x, c.y, '#ff8a9a', 10); }
     else if (P.potions === 0) toastMsg('Du har inga hälsodrycker.');
@@ -564,6 +858,7 @@ function updatePlay(dt) {
   // Monster
   for (const m of mons) {
     if (m.hp <= 0) continue;
+    if (m.rise > 0) { m.rise -= dt; continue; }
     m.inv -= dt; m.anim -= dt;
     moveEnt(m, m.kx * dt, m.ky * dt);
     m.kx *= Math.max(0, 1 - 7 * dt); m.ky *= Math.max(0, 1 - 7 * dt);
@@ -599,6 +894,13 @@ function updatePlay(dt) {
       moveEnt(m, vx * m.sp * dt, vy * m.sp * dt);
       m.t -= dt;
       if (m.t <= 0) { m.t = 2.4 + Math.random(); if (dist < 170) { shots.push(bone(mc.x, mc.y - 4, Math.atan2(dy, dx), 85)); m.anim = .3; } }
+    } else if (m.type === 'zombie') {
+      m.ph += dt;
+      moveEnt(m, dx / dist * m.sp * dt, dy / dist * m.sp * dt);
+    } else if (m.type === 'ghost') {
+      m.ph += dt;
+      m.x = Math.max(T, Math.min(19 * T - m.w, m.x + (dx / dist * m.sp + Math.sin(m.ph * 3) * 20) * dt));
+      m.y = Math.max(T, Math.min(14 * T - m.h, m.y + (dy / dist * m.sp + Math.cos(m.ph * 2) * 14) * dt));
     } else if (m.type === 'boss') updateBoss(m, dt, pc, add);
 
     if (P.inv <= 0 && overlap(P, m) && !(m.type === 'boss' && m.mode === 'stun')) {
@@ -607,30 +909,27 @@ function updatePlay(dt) {
   }
   mons.push(...add);
 
-  // Svärd
-  if (P.atk > 0) {
+  // Vapen (närstrid)
+  if (P.atk > 0 && !wp.bow) {
     const r = swordRect();
     for (const m of mons) {
       if (m.hp <= 0 || P.hits.has(m) || !overlap(r, m)) continue;
       P.hits.add(m);
-      const mc = ctr(m), dist = Math.hypot(mc.x - pc.x, mc.y - pc.y) || 1;
-      if (m.type === 'boss' && m.mode !== 'stun') {
-        floatTxt(mc.x, mc.y - 16, 'KLANG!', '#dfe6ee');
-        for (let i = 0; i < 5; i++) parts.push({ x: (mc.x + pc.x) / 2, y: (mc.y + pc.y) / 2, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, t: .25, c: '#fff6a0' });
-        P.kx = (pc.x - mc.x) / dist * 90; P.ky = (pc.y - mc.y) / dist * 90;
-        if (clangHint++ % 3 === 0) toastMsg('Rustningen är för hård! Lura honom att rusa in i en pelare!');
-        continue;
-      }
-      const d = hero.dmg + (P.sword ? 1 : 0);
-      m.hp -= d; m.inv = .2;
-      floatTxt(mc.x, mc.y - 10, String(d), '#fff');
-      const kb = m.type === 'boss' ? 40 : 170;
-      m.kx = (mc.x - pc.x) / dist * kb; m.ky = (mc.y - pc.y) / dist * kb;
-      if (m.type === 'spider') { m.mode = 'wait'; m.t = .8; }
-      if (m.hp <= 0) killMon(m);
+      hitMon(m, hero.dmg + wp.dmg, pc.x, pc.y, wp.kb || 1, true);
     }
     for (const s of shots) if (inRect(s.x, s.y, r)) { s.t = 0; poof(s.x, s.y, '#f2efe4', 4); }
+    if (!P.mined) { P.mined = true; tryMine(r, wp); }
   }
+  // Pilar
+  for (const a of arrows) {
+    a.t -= dt; a.x += a.vx * dt; a.y += a.vy * dt;
+    if (a.t > 0 && solidAt(a.x, a.y) && !'~o'.includes((grid[Math.floor(a.y / T)] || [])[Math.floor(a.x / T)])) { a.t = 0; poof(a.x, a.y, '#c9a36a', 3); }
+    for (const m of mons) {
+      if (a.t <= 0 || m.hp <= 0 || !inRect(a.x, a.y, { x: m.x - 2, y: m.y - 2, w: m.w + 4, h: m.h + 4 })) continue;
+      a.t = 0; hitMon(m, hero.dmg, a.x - a.vx, a.y - a.vy, .6, false);
+    }
+  }
+  arrows = arrows.filter(a => a.t > 0);
   mons = mons.filter(m => m.hp > 0);
 
   // Ben som flyger
@@ -659,7 +958,7 @@ function updatePlay(dt) {
   }
   picks = picks.filter(p => !p.taken);
 
-  // Dörrar och trappor
+  // Dörrar, trappor och grottor
   const c = ctr(P), tc = grid[Math.floor(c.y / T)][Math.floor(c.x / T)];
   if (tc === '1' || tc === '2' || tc === '3') {
     const n = +tc;
@@ -671,36 +970,139 @@ function updatePlay(dt) {
     }
     changeMap(`t${n}r0`, 10, 13);
   } else if (tc === 'D') {
-    changeMap(`t${cur.temple}r${cur.room + 1}`, 10, 13);
-  } else if (tc === 'x') {
-    if (cur.room > 0) changeMap(`t${cur.temple}r${cur.room - 1}`, 10, 1);
-    else { const par = PARENT[cur.temple], d = findTile(world[par].grid, String(cur.temple)); changeMap(par, d.x, d.y + 1); }
+    if (cur.lock && !unlocked.has(mapId)) {
+      P.y = T + 4;
+      say(['Trappan är spärrad av en magisk kraft.', 'Lös gåtan på gåtstenen här inne för att öppna vägen!']);
+      return;
+    }
+    goTo(cur.up, 10, 13);
+  } else if (tc === 'x') goTo(cur.down, 10, 1);
+  else if (tc === 'G') { if (mapId === 'berg') changeMap('g0', 10, 13); else changeMap('g2', 10, 1); }
+  else if (tc === 'v') { ensureMap('m1'); changeMap('m1', 10, 13); }
+}
+// Gå till ett rum (id) eller ut till en karta vid en dörr ({ map, door } eller { map, at })
+function goTo(dest, tx, ty) {
+  if (!dest) return;
+  if (typeof dest === 'string') { ensureMap(dest); changeMap(dest, tx, ty); return; }
+  if (dest.at) { changeMap(dest.map, dest.at[0], dest.at[1]); return; }
+  const g = world[dest.map].grid, d = findTile(g, dest.door), a = accessTile(g, d.x, d.y) || { x: d.x, y: d.y + 1 };
+  changeMap(dest.map, a.x, a.y);
+}
+function hitMon(m, d, sx, sy, kbMul, melee) {
+  const mc = ctr(m), pc = ctr(P), dist = Math.hypot(mc.x - sx, mc.y - sy) || 1;
+  if (m.type === 'boss' && m.mode !== 'stun') {
+    floatTxt(mc.x, mc.y - 16, 'KLANG!', '#dfe6ee');
+    for (let i = 0; i < 5; i++) parts.push({ x: (mc.x + sx) / 2, y: (mc.y + sy) / 2, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, t: .25, c: '#fff6a0' });
+    if (melee) { P.kx = (pc.x - mc.x) / dist * 90; P.ky = (pc.y - mc.y) / dist * 90; }
+    if (clangHint++ % 3 === 0) toastMsg('Rustningen är för hård! Lura honom att rusa in i en pelare!');
+    return;
   }
+  m.hp -= d; m.inv = .2;
+  floatTxt(mc.x, mc.y - 10, String(d), '#fff');
+  const kb = (m.type === 'boss' ? 40 : 170) * kbMul;
+  m.kx = (mc.x - sx) / dist * kb; m.ky = (mc.y - sy) / dist * kb;
+  if (m.type === 'spider') { m.mode = 'wait'; m.t = .8; }
+  if (m.hp <= 0) killMon(m);
+}
+function fireArrow() {
+  const c = ctr(P), v = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[P.dir];
+  arrows.push({ x: c.x + v[0] * 6, y: c.y + v[1] * 6, vx: v[0] * 230, vy: v[1] * 230, t: 1.1 });
+}
+// Hugga diamanter och guld
+function tryMine(r, wp) {
+  const pc = ctr(P); let best = null;
+  for (let ty = Math.floor(r.y / T); ty <= Math.floor((r.y + r.h) / T); ty++)
+    for (let tx = Math.floor(r.x / T); tx <= Math.floor((r.x + r.w) / T); tx++) {
+      const ch = (grid[ty] || [])[tx]; if (ch !== '*' && ch !== '&') continue;
+      const d = Math.hypot(tx * T + 8 - pc.x, ty * T + 8 - pc.y);
+      if (!best || d < best.d) best = { tx, ty, ch, d };
+    }
+  if (!best) return;
+  const { tx, ty, ch } = best, X = tx * T + 8, Y = ty * T + 8;
+  if (!wp.mine) {
+    poof(X, Y, '#ccc', 3);
+    if (mineHint <= 0) { mineHint = 3; toastMsg(hasW('hacka') ? 'Byt till HACKAN med Q för att hugga!' : 'Du behöver en HACKA. Prata med gruvarbetaren!'); }
+    return;
+  }
+  const k = `${mapId}:${tx},${ty}`; oreHits[k] = (oreHits[k] || 0) + 1;
+  poof(X, Y, ch === '*' ? '#7ff0ff' : '#ffd84a', 6); shake(.08, 1.5);
+  if (oreHits[k] < 3) return;
+  grid[ty][tx] = ','; cur.grid[ty][tx] = ','; buildBg(); poof(X, Y, '#8a7a6a', 12);
+  if (ch === '*') { P.gems++; P.minePts += 10; floatTxt(X, Y - 8, '+10 ◆', '#7ff0ff'); }
+  else { P.coins += 3; P.minePts += 5; floatTxt(X, Y - 8, '+5', '#ffd84a'); }
+  if (!mineDone && P.minePts >= 100) {
+    mineDone = true; shake(.4, 4);
+    say(['Du har 100 gruvpoäng!', 'GRUVVÄRLDEN ÄR KLARAD! Hurra!', 'Gå upp och berätta det för gruvarbetaren – han har en belöning åt dig.']);
+  }
+}
+// Nattens monster
+function updateNight(dt) {
+  dayT += dt;
+  const p = dayPhase(), seg = p < .5 ? 0 : p < .6 ? 1 : p < .9 ? 2 : 3;
+  if (seg !== daySeg) {
+    daySeg = seg;
+    if (seg === 1) toastMsg('Det börjar skymma... snart kommer nattens monster!');
+    if (seg === 2) toastMsg('Det är natt! Akta dig för zombier och spöken.');
+  }
+  if (cur.kind !== 'out') return;
+  const d = darkness();
+  if (d > .6) {
+    nightT -= dt;
+    if (nightT <= 0) { nightT = 3.5; if (mons.filter(m => m.night).length < (mapId === 'by' ? 3 : 5)) spawnNight(); }
+  } else if (d < .3) {
+    let any = false;
+    for (const m of mons) if (m.night && m.hp > 0) { m.hp = 0; any = true; const c = ctr(m); poof(c.x, c.y, '#fff6b0', 8); }
+    if (any) { mons = mons.filter(m => m.hp > 0); toastMsg('Solen går upp! Nattens monster flyr.'); }
+  }
+}
+function spawnNight() {
+  const pc = ctr(P), px = Math.floor(pc.x / T), py = Math.floor(pc.y / T);
+  const c = [...bfs(grid, px, py)].map(k => k.split(',').map(Number))
+    .filter(([x, y]) => '.,f'.includes(grid[y][x]) && Math.abs(x - px) + Math.abs(y - py) >= 6);
+  if (!c.length) return;
+  const [x, y] = pick(c), m = monAtTile(Math.random() < .6 ? 'zombie' : 'ghost', x, y);
+  m.night = true; m.rise = .8; mons.push(m);
+  poof(x * T + 8, y * T + 12, m.type === 'zombie' ? '#5a4a3a' : '#c8d4ff', 8);
 }
 const spikeUp = s => ((spikeT + s.off) % 2.4) < .9;
 const spikeSoon = s => ((spikeT + s.off) % 2.4) > 2.05;
 
-const SHOP = [
-  { n: 'Hälsodryck', p: 10, d: 'Ger tillbaka 3 hjärtan (tryck H)' },
-  { n: 'Järnsvärd', p: 30, d: 'Slår hårdare' },
-  { n: 'Sköld', p: 25, d: 'Monster gör mindre skada' },
-  { n: 'Extra hjärta', p: 40, d: 'Ett hjärta till att tåla skada med' },
-  { n: 'Lämna butiken' },
-];
+// ---------- Butiken och handlaren ----------
+// price: { coins, potions, gems }. weapon = vapnet man får. own() = har redan.
+const SHOPS = {
+  shop: { title: 'BUTIKEN', hello: 'Välkommen! Vad vill du köpa?', items: [
+    { n: 'Hälsodryck', d: 'Ger tillbaka 3 hjärtan (tryck H)', price: { coins: 10 },
+      can: () => P.potions < 5 || 'Du kan inte bära fler än 5 drycker.', give: () => P.potions++ },
+    { n: 'Järnsvärd', d: 'Ett vasst svärd som slår hårdare', price: { coins: 30 }, weapon: 'jarn' },
+    { n: 'Stridsyxa', d: 'Långsam, men slår väldigt hårt', price: { coins: 45 }, weapon: 'yxa' },
+    { n: 'Sköld', d: 'Monster gör mindre skada', price: { coins: 25 }, own: () => P.shield, give: () => { P.shield = true; } },
+    { n: 'Extra hjärta', d: 'Ett hjärta till att tåla skada med', price: { coins: 40 }, own: () => P.heart,
+      give: () => { P.heart = true; P.maxHp += 2; P.hp += 2; } },
+  ] },
+  trade: { title: 'HANDLAREN', hello: 'Hej! Jag köper inget för mynt – jag BYTER saker!', items: [
+    { n: 'Spjut', d: 'Når jättelångt. Byt mot 2 hälsodrycker', price: { potions: 2 }, weapon: 'spjut' },
+    { n: 'Pilbåge', d: 'Skjut pilar på avstånd. Byt mot 3 diamanter', price: { gems: 3 }, weapon: 'bage' },
+    { n: 'Diamantsvärd', d: 'Det allra bästa svärdet. Byt mot 8 diamanter', price: { gems: 8 }, weapon: 'diamant' },
+    { n: 'Byt 1 diamant mot mynt', d: 'Du får 8 mynt för varje diamant', price: { gems: 1 }, give: () => { P.coins += 8; } },
+    { n: 'Byt 15 mynt mot hälsodryck', d: 'En ny hälsodryck', price: { coins: 15 },
+      can: () => P.potions < 5 || 'Du kan inte bära fler än 5 drycker.', give: () => P.potions++ },
+  ] },
+};
+const priceText = p => p.coins ? p.coins + ' mynt' : p.potions ? p.potions + ' drycker' : p.gems + ' ◆';
+const ownsItem = it => it.weapon ? hasW(it.weapon) : it.own ? it.own() : false;
+function openShop(kind) { const sh = SHOPS[kind]; shop = { kind, sel: 0, msg: sh.hello }; state = 'shop'; }
 function buy(i) {
-  if (i === 4) { state = 'play'; return; }
-  const it = SHOP[i];
-  if (i === 1 && P.sword) { shop.msg = 'Du har redan ett järnsvärd!'; return; }
-  if (i === 2 && P.shield) { shop.msg = 'Du har redan en sköld!'; return; }
-  if (i === 3 && P.heart) { shop.msg = 'Du har redan köpt ett extra hjärta!'; return; }
-  if (i === 0 && P.potions >= 5) { shop.msg = 'Du kan inte bära fler än 5 drycker.'; return; }
-  if (P.coins < it.p) { shop.msg = `Du har inte råd. Det kostar ${it.p} mynt.`; return; }
-  P.coins -= it.p;
-  if (i === 0) P.potions++;
-  if (i === 1) P.sword = true;
-  if (i === 2) P.shield = true;
-  if (i === 3) { P.heart = true; P.maxHp += 2; P.hp += 2; }
-  shop.msg = `Du köpte: ${it.n}!`;
+  const items = SHOPS[shop.kind].items;
+  if (i >= items.length) { state = 'play'; return; }
+  const it = items[i], pr = it.price;
+  if (ownsItem(it)) { shop.msg = `Du har redan: ${it.n}!`; return; }
+  const ok = it.can ? it.can() : true; if (ok !== true) { shop.msg = ok; return; }
+  if ((pr.coins || 0) > P.coins) { shop.msg = `Du har inte råd. Det kostar ${pr.coins} mynt.`; return; }
+  if ((pr.potions || 0) > P.potions) { shop.msg = `Du behöver ${pr.potions} hälsodrycker att byta med.`; return; }
+  if ((pr.gems || 0) > P.gems) { shop.msg = `Du behöver ${pr.gems} diamanter. Hugg fler i gruvan!`; return; }
+  P.coins -= pr.coins || 0; P.potions -= pr.potions || 0; P.gems -= pr.gems || 0;
+  if (it.weapon) { giveWeapon(it.weapon); shop.msg = `Du fick: ${it.n}! Den är i din hand nu (Q byter vapen).`; }
+  else { it.give(); shop.msg = shop.kind === 'shop' ? `Du köpte: ${it.n}!` : 'Byte klart!'; }
 }
 
 function update(dt) {
@@ -725,19 +1127,37 @@ function update(dt) {
         if (dialog.i >= dialog.lines.length) { const f = dialog.onEnd; dialog = null; state = 'play'; if (f) f(); }
       }
       break;
-    case 'shop':
-      if (pressed('arrowup') || pressed('w')) shop.sel = (shop.sel + 4) % 5;
-      if (pressed('arrowdown') || pressed('s')) shop.sel = (shop.sel + 1) % 5;
-      if (pressed('1')) buy(0); else if (pressed('2')) buy(1); else if (pressed('3')) buy(2); else if (pressed('4')) buy(3);
+    case 'shop': {
+      const n = SHOPS[shop.kind].items.length + 1;
+      if (pressed('arrowup') || pressed('w')) shop.sel = (shop.sel + n - 1) % n;
+      if (pressed('arrowdown') || pressed('s')) shop.sel = (shop.sel + 1) % n;
+      const num = [1, 2, 3, 4, 5].find(k => pressed(String(k)) && k < n);
+      if (num) buy(num - 1);
       else if (pressed('enter') || pressed(' ')) buy(shop.sel);
       else if (pressed('escape') || pressed('e')) state = 'play';
+      break; }
+    case 'choice': {
+      const n = choice.opts.length;
+      if (pressed('arrowup') || pressed('w')) choice.sel = (choice.sel + n - 1) % n;
+      if (pressed('arrowdown') || pressed('s')) choice.sel = (choice.sel + 1) % n;
+      let pk = [1, 2, 3, 4].findIndex(k => pressed(String(k)) && k <= n);
+      if (pk < 0 && okKey()) pk = choice.sel;
+      if (pk >= 0) { const f = choice.onPick; choice = null; state = 'play'; f(pk); }
+      else if (pressed('escape')) { choice = null; state = 'play'; }
+      break; }
+    case 'portal':
+      portal.t += dt;
+      if (portal.t >= 1.8 || pressed('enter')) { state = 'play'; changeMap(portal.dest, portal.ax, portal.ay); }
       break;
     case 'travel':
       travel.t += dt;
       if (travel.t >= 2.4 || pressed('enter')) { state = 'play'; changeMap(travel.dest, travel.ax, travel.ay); }
       break;
     case 'dead':
-      if (pressed('enter')) { P.hp = P.maxHp; P.inv = 1.5; state = 'play'; changeMap('by', START[0], START[1]); }
+      if (pressed('enter')) {
+        P.hp = P.maxHp; P.inv = 1.5; state = 'play';
+        if (P.home) changeMap('hus_' + P.home, 5, 5); else changeMap('by', START[0], START[1]);
+      }
       break;
     case 'win':
       if (pressed('enter')) state = 'title';
@@ -759,7 +1179,7 @@ function buildBg() {
   const g = bg.getContext('2d'), th = THEMES[cur.theme];
   for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) drawTile(g, grid[y][x], x, y, th);
   // mjuka skuggor under väggar i templen
-  if (cur.kind === 'room') {
+  if (cur.kind === 'room' && !cur.cave) {
     g.fillStyle = 'rgba(0,0,0,.18)';
     for (let y = 1; y < 15; y++) for (let x = 0; x < 20; x++) if (WALK.has(grid[y][x]) && !WALK.has(grid[y - 1][x])) g.fillRect(x * T, y * T, T, 3);
   }
@@ -767,7 +1187,18 @@ function buildBg() {
 function floor(g, x, y, th) {
   const X = x * T, Y = y * T;
   g.fillStyle = th.g; g.fillRect(X, Y, T, T);
-  if (cur.kind === 'room') {
+  if (cur.cave) {
+    for (let i = 0; i < 4; i++) if (hsh(x, y, i) < .6) {
+      const px = X + 1 + Math.floor(hsh(x, y, i + 3) * 13), py = Y + 1 + Math.floor(hsh(x, y, i + 6) * 13);
+      g.fillStyle = i % 2 ? th.g2 : th.g3; g.fillRect(px, py, 2, 1 + (i % 2));
+    }
+    if (hsh(x, y, 9) < .05) { g.fillStyle = cur.mine ? '#5ad0e8' : '#b98cff'; g.fillRect(X + 6, Y + 6, 2, 2); }
+  } else if (cur.cozy) {
+    g.fillStyle = th.g2; g.fillRect(X, Y + 7, T, 1); g.fillRect(X, Y + 15, T, 1);
+    g.fillRect(X + ((x + y) % 2 ? 3 : 11), Y, 1, 7); g.fillRect(X + ((x + y) % 2 ? 9 : 5), Y + 8, 1, 7);
+    g.fillStyle = th.g3; g.fillRect(X, Y, T, 1);
+    if (x >= 7 && x <= 12 && y >= 8 && y <= 10) { g.fillStyle = 'rgba(160,40,60,.55)'; g.fillRect(X, Y, T, T); g.fillStyle = 'rgba(255,220,120,.35)'; g.fillRect(X, Y + 2, T, 1); }
+  } else if (cur.kind === 'room') {
     g.fillStyle = th.g2; g.fillRect(X, Y, T, 1); g.fillRect(X, Y, 1, T);
     g.fillStyle = th.g3; g.fillRect(X + 1, Y + 1, T - 1, 1);
     if (hsh(x, y) < .15) { g.fillStyle = th.g2; g.fillRect(X + 4, Y + 6, 3, 1); g.fillRect(X + 6, Y + 7, 3, 1); g.fillRect(X + 8, Y + 8, 2, 1); }
@@ -784,7 +1215,7 @@ function shadowEl(g, X, Y, w) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); 
 function drawTile(g, ch, x, y, th) {
   const X = x * T, Y = y * T, at = (dx, dy) => (grid[y + dy] || [])[x + dx];
   const snow = cur.theme === 'topp';
-  if (!'#PS123D~o'.includes(ch)) floor(g, x, y, th);
+  if (!'#PS123D~ohGve'.includes(ch)) floor(g, x, y, th);
   switch (ch) {
     case ',':
       g.fillStyle = th.path; g.fillRect(X, Y, T, T);
@@ -801,13 +1232,14 @@ function drawTile(g, ch, x, y, th) {
       break;
     case '#': {
       const below = at(0, 1), front = !!below && (WALK.has(below) || ACTIVE.includes(below));
-      if (cur.kind === 'room') {
+      if (cur.kind === 'room' && !cur.cave) {
         g.fillStyle = th.wallTop; g.fillRect(X, Y, T, T);
         g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(X + 2, Y + 2, 5, 3); g.fillRect(X + 9, Y + 6, 4, 2);
         if (front) {
           g.fillStyle = th.wall; g.fillRect(X, Y + 6, T, 10);
           g.fillStyle = '#4a3018'; g.fillRect(X, Y + 10, T, 1); g.fillRect(X + ((x % 2) ? 4 : 11), Y + 6, 1, 4); g.fillRect(X + ((x % 2) ? 11 : 4), Y + 11, 1, 5);
-          g.fillStyle = '#b08a52'; g.fillRect(X, Y + 5, T, 1);
+          g.fillStyle = cur.cozy ? '#a07848' : '#b08a52'; g.fillRect(X, Y + 5, T, 1);
+          if (cur.cozy && x % 4 === 2) { g.fillStyle = '#3e220c'; g.fillRect(X + 3, Y + 7, 10, 7); g.fillStyle = '#9fd3f0'; g.fillRect(X + 4, Y + 8, 8, 5); g.fillStyle = '#3e220c'; g.fillRect(X + 7, Y + 8, 1, 5); }
         }
       } else {
         g.fillStyle = th.wall; g.fillRect(X, Y, T, T);
@@ -888,6 +1320,10 @@ function drawTile(g, ch, x, y, th) {
       g.fillStyle = th.wallTop; g.fillRect(X, Y, T, T);
       g.fillStyle = '#140c06'; g.fillRect(X, Y + 2, T, 14);
       for (let i = 0; i < 4; i++) { g.fillStyle = ['#2a1d10', '#3d2b18', '#5a4224', '#7a5a32'][i]; g.fillRect(X, Y + 4 + i * 3, T, 2); }
+      if (cur.lock && !unlocked.has(mapId)) {
+        g.fillStyle = '#b98cff'; for (let i = 0; i < 4; i++) g.fillRect(X + 1 + i * 4, Y + 2, 2, 14);
+        g.fillStyle = 'rgba(190,140,255,.3)'; g.fillRect(X, Y + 2, T, 14);
+      }
       break;
     case 'S': {
       const roof = at(0, -1) !== 'S';
@@ -933,6 +1369,93 @@ function drawTile(g, ch, x, y, th) {
         spr(g, X, Y, [[5, 2, 6, 4, cur.temple === 2 ? '#eeeeee' : '#f3e2b0']]);
       }
       break;
+    case 'h': {
+      const roof = at(0, -1) !== 'h', owns = owned.has(mapId);
+      g.fillStyle = '#d8b77a'; g.fillRect(X, Y, T, T);
+      g.fillStyle = '#b8955a'; for (let i = 0; i < 4; i++) g.fillRect(X, Y + 3 + i * 4, T, 1);
+      if (roof) {
+        g.fillStyle = '#244f8a'; g.fillRect(X, Y, T, 10);
+        g.fillStyle = '#3a6fb8'; for (let i = 0; i < 3; i++) g.fillRect(X + ((i % 2) * 4), Y + 1 + i * 3, T, 2);
+        g.fillStyle = '#16325a'; g.fillRect(X, Y + 9, T, 2);
+        if (at(-1, 0) === 'h' && at(1, 0) !== 'h') { g.fillStyle = '#7a4a3a'; g.fillRect(X + 9, Y - 4, 4, 6); }
+      } else if (at(-1, 0) === 'h' && at(1, 0) === 'h') {
+        g.fillStyle = '#3e220c'; g.fillRect(X + 4, Y + 3, 8, 13); g.fillStyle = owns ? '#2f7a2e' : '#5a3416'; g.fillRect(X + 5, Y + 4, 6, 12);
+        g.fillStyle = '#ffd84a'; g.fillRect(X + 9, Y + 10, 1, 2);
+        if (owns) { g.fillStyle = '#ff6b8a'; g.fillRect(X + 6, Y + 6, 4, 2); g.fillRect(X + 7, Y + 8, 2, 1); }
+      } else {
+        g.fillStyle = '#3e220c'; g.fillRect(X + 3, Y + 3, 9, 8); g.fillStyle = owns ? '#ffe08a' : '#9fd3f0'; g.fillRect(X + 4, Y + 4, 7, 6);
+        g.fillStyle = '#fff'; g.fillRect(X + 5, Y + 5, 2, 1); g.fillStyle = '#3e220c'; g.fillRect(X + 7, Y + 4, 1, 6);
+      }
+      break; }
+    case 'O':
+      shadowEl(g, X, Y, 8);
+      g.fillStyle = '#2a2238'; g.beginPath(); g.ellipse(X + 8, Y + 8, 8, 9, 0, 0, 7); g.fill();
+      g.fillStyle = '#6a5e88'; g.beginPath(); g.ellipse(X + 8, Y + 8, 7, 8, 0, 0, 7); g.fill();
+      g.fillStyle = '#9a8ec0'; g.fillRect(X + 2, Y + 3, 2, 2); g.fillRect(X + 12, Y + 3, 2, 2); g.fillRect(X + 7, Y, 2, 2);
+      g.fillStyle = '#1a0f2e'; g.beginPath(); g.ellipse(X + 8, Y + 8.5, 5, 6, 0, 0, 7); g.fill();
+      break;
+    case 'G': case 'v':
+      g.fillStyle = th.wall; g.fillRect(X, Y, T, T);
+      g.fillStyle = th.wallTop; g.beginPath(); g.ellipse(X + 4, Y + 3, 4, 3, 0, 0, 7); g.fill();
+      g.fillStyle = '#0b0806'; g.fillRect(X + 2, Y + 7, 12, 9); g.beginPath(); g.arc(X + 8, Y + 7, 6, Math.PI, 0); g.fill();
+      if (ch === 'v') {
+        g.fillStyle = '#8b5a2b'; g.fillRect(X + 1, Y + 3, 2, 13); g.fillRect(X + 13, Y + 3, 2, 13); g.fillRect(X + 1, Y + 2, 14, 2);
+        g.fillStyle = '#777'; g.fillRect(X + 5, Y + 10, 1, 6); g.fillRect(X + 10, Y + 10, 1, 6);
+        g.fillStyle = '#5a3a1a'; for (let i = 0; i < 3; i++) g.fillRect(X + 4, Y + 11 + i * 2, 8, 1);
+      } else { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(X + 3, Y + 6, 2, 1); }
+      break;
+    case 'V':
+      shadowEl(g, X, Y, 5);
+      spr(g, X, Y, [[10, 6, 5, 8, '#a0703a'], [4, 7, 8, 9, '#2f8a5a'], [5, 2, 6, 5, '#f1c27d'], [3, 1, 10, 2, '#7a4a1a'], [5, -1, 6, 3, '#7a4a1a'],
+                    [6, 4, 1, 1, '#222', 1], [9, 4, 1, 1, '#222', 1], [4, 10, 8, 1, '#ffd84a', 1], [11, 8, 3, 1, '#6a4a1a', 1]]);
+      break;
+    case 'M':
+      shadowEl(g, X, Y, 5);
+      spr(g, X, Y, [[12, 4, 2, 12, '#8b5a2b'], [10, 3, 6, 2, '#8a8f99'], [4, 7, 8, 9, '#c06a2a'], [5, 2, 6, 5, '#f1c27d'], [4, 0, 8, 3, '#f0c020'],
+                    [7, 0, 2, 2, '#fff6a0', 1], [6, 4, 1, 1, '#222', 1], [9, 4, 1, 1, '#222', 1], [5, 6, 6, 2, '#6b3e1f', 1], [4, 11, 8, 1, '#3a3a3a', 1]]);
+      break;
+    case 'F':
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + 8, Y + 15, 11, 3, 0, 0, 7); g.fill();
+      spr(g, X, Y, [[-3, 8, 20, 7, '#d9a84a'], [14, 5, 4, 4, '#d9a84a'], [1, -4, 10, 13, '#d9a84a'], [2, -2, 8, 8, '#f1c27d'],
+                    [0, -6, 12, 4, '#3a6ad0'], [0, -2, 2, 9, '#3a6ad0'], [10, -2, 2, 9, '#3a6ad0'], [0, -1, 2, 1, '#ffd84a', 1], [10, 1, 2, 1, '#ffd84a', 1],
+                    [4, 1, 1, 1, '#222', 1], [7, 1, 1, 1, '#222', 1], [5, 4, 2, 1, '#a0603a', 1], [-3, 13, 6, 2, '#b8862a', 1], [11, 13, 6, 2, '#b8862a', 1]]);
+      break;
+    case 'R': {
+      const done = riddlesSolved.has(`${mapId}:${x},${y}`);
+      shadowEl(g, X, Y, 7);
+      spr(g, X, Y, [[2, 3, 12, 13, '#8a8a96'], [3, 2, 10, 2, '#a0a0ac'], [3, 4, 2, 10, '#9c9caa', 1]]);
+      if (!done) { g.fillStyle = 'rgba(190,140,255,.35)'; g.beginPath(); g.arc(X + 8, Y + 9, 7, 0, 7); g.fill(); }
+      g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillStyle = done ? '#7fe39a' : '#b98cff'; g.fillText(done ? '✓' : '?', X + 8, Y + 13);
+      break; }
+    case 'Z':
+      spr(g, X, Y, [[1, 0, 14, 16, '#6b4423'], [2, 1, 12, 4, '#f4f0e4', 1], [2, 6, 12, 9, '#c0392b', 1], [2, 6, 12, 1, '#e05a4a', 1], [2, 10, 12, 1, '#a02a20', 1]]);
+      break;
+    case 'w':
+      shadowEl(g, X, Y, 7);
+      spr(g, X, Y, [[0, 4, 16, 8, '#8b5a2b'], [0, 4, 16, 2, '#a5703a', 1], [1, 12, 2, 3, '#5a3a1a'], [13, 12, 2, 3, '#5a3a1a']]);
+      if (at(-1, 0) === 'w') spr(g, X, Y, [[3, 1, 4, 4, '#e8e4d8'], [4, 2, 2, 2, '#8a5a2a', 1]]);
+      else spr(g, X, Y, [[6, 0, 3, 5, '#f4f0e4'], [7, -2, 1, 2, '#ffb84a', 1]]);
+      break;
+    case 'e':
+      g.fillStyle = '#6e6a64'; g.fillRect(X, Y, T, T);
+      g.fillStyle = '#86827a'; g.fillRect(X, Y, T, 3); g.fillRect(X + 1, Y + 4, 6, 1); g.fillRect(X + 9, Y + 4, 6, 1);
+      g.fillStyle = '#1a0e06'; g.fillRect(X + 3, Y + 7, 10, 9);
+      g.fillStyle = '#5a3a1a'; g.fillRect(X + 4, Y + 14, 8, 2);
+      break;
+    case '*': case '&': {
+      shadowEl(g, X, Y, 7);
+      g.fillStyle = '#2e2620'; g.beginPath(); g.ellipse(X + 8, Y + 9, 8, 7, 0, 0, 7); g.fill();
+      g.fillStyle = th.rock; g.beginPath(); g.ellipse(X + 7.5, Y + 8, 7, 6, 0, 0, 7); g.fill();
+      if (ch === '*') {
+        for (const [a, b, sz] of [[5, 7, 3], [10, 5, 2.5], [9, 11, 2]]) {
+          g.fillStyle = '#2aa8c8'; g.beginPath(); g.moveTo(X + a, Y + b - sz); g.lineTo(X + a + sz, Y + b); g.lineTo(X + a, Y + b + sz); g.lineTo(X + a - sz, Y + b); g.fill();
+          g.fillStyle = '#9ff6ff'; g.fillRect(X + a - 1, Y + b - 1, 1, 1);
+        }
+      } else {
+        g.fillStyle = '#ffd84a'; for (const [a, b] of [[4, 6], [9, 5], [11, 10], [6, 11], [8, 8]]) g.fillRect(X + a, Y + b, 2, 2);
+        g.fillStyle = '#fff6b0'; g.fillRect(X + 9, Y + 5, 1, 1);
+      }
+      break; }
     case 'x':
       g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(X, Y, T, T);
       g.fillStyle = '#ffe680'; g.beginPath(); g.moveTo(X + 4, Y + 6); g.lineTo(X + 12, Y + 6); g.lineTo(X + 8, Y + 12); g.fill();
@@ -964,13 +1487,13 @@ function drawHero(c, cx, cy, h, dir, atk, walk) {
   if (dir === 'right') r.push([2, -7, 1, 2, '#222', 1]);
   spr(c, cx, cy, r);
   if (atk) {
-    const a = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 }[dir];
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2.5;
-    c.beginPath(); c.arc(cx, cy, 13, a - 1.1, a + 1.1); c.stroke();
-    const bl = P && P.sword ? '#bcd4ff' : '#dfe6ee';
-    const sw = { down: [[-1, 4, 3, 11, bl], [-3, 4, 7, 2, '#8b5a2b']], up: [[-1, -20, 3, 11, bl], [-3, -10, 7, 2, '#8b5a2b']],
-                 left: [[-17, -1, 11, 3, bl], [-7, -3, 2, 7, '#8b5a2b']], right: [[6, -1, 11, 3, bl], [5, -3, 2, 7, '#8b5a2b']] }[dir];
-    spr(c, cx, cy, sw);
+    const w = WEAPONS[P ? P.weapon : 'tra'];
+    if (!w.bow) {
+      const a = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 }[dir];
+      c.strokeStyle = P.weapon === 'diamant' ? 'rgba(127,240,255,.8)' : 'rgba(255,255,255,.7)'; c.lineWidth = 2.5;
+      c.beginPath(); c.arc(cx, cy, w.long ? 20 : 13, a - (w.long ? .4 : 1.1), a + (w.long ? .4 : 1.1)); c.stroke();
+    }
+    spr(c, cx, cy, rotRects(w.spr, dir));
   }
   if (P && P.shield && dir !== 'up' && c === ctx) {
     const sx = dir === 'left' ? 3 : dir === 'right' ? -7 : -8;
@@ -1011,7 +1534,45 @@ function drawMon(m) {
                         m.anim > 0 ? [4, -12, 2, 6, bn] : [4, -5, 2, 6, bn],
                         [-4, -13, 8, 7, '#f2efe4'], [-3, -10, 2, 2, '#111', 1], [1, -10, 2, 2, '#111', 1],
                         [-2, -9, 1, 1, '#f33', 1], [2, -9, 1, 1, '#f33', 1], [-2, -7, 4, 1, '#6a6458', 1]], wh);
+  } else if (m.type === 'zombie') {
+    const wl = Math.round(Math.sin(m.ph * 6)), sk = '#7fb069';
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 7, 5, 2, 0, 0, 7); ctx.fill();
+    spr(ctx, c.x, c.y, [[-3, 2 + wl, 2, 5, '#3a3a5a'], [1, 2 - wl, 2, 5, '#3a3a5a'], [-4, -5, 8, 8, '#5a6a8a'], [-2, 0, 3, 2, '#3e4a62', 1],
+                        [-7, -4, 3, 2, sk], [4, -4, 3, 2, sk], [-4, -13, 8, 8, sk], [-4, -13, 8, 2, '#4a5a3a', 1],
+                        [-3, -10, 2, 2, '#ff3', 1], [1, -10, 2, 2, '#ff3', 1], [-2, -7, 4, 1, '#3a5a2a', 1]], wh);
+  } else if (m.type === 'ghost') {
+    const y = c.y + Math.sin(gameT * 3 + m.ph) * 2;
+    ctx.save(); ctx.globalAlpha *= .8;
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 9, 5, 1.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = wh ? '#fff' : '#e8eeff'; ctx.strokeStyle = '#1b1410'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(c.x, y - 2, 6, Math.PI, 0); ctx.lineTo(c.x + 6, y + 6);
+    for (let i = 0; i < 4; i++) ctx.lineTo(c.x + 6 - (i + .5) * 3, y + (i % 2 ? 6 : 3) + Math.sin(gameT * 8 + i) * .8);
+    ctx.lineTo(c.x - 6, y + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#223'; ctx.fillRect(c.x - 3, y - 3, 2, 3); ctx.fillRect(c.x + 1, y - 3, 2, 3);
+    ctx.fillRect(c.x - 1, y + 1, 2, 2);
+    ctx.restore();
   } else drawBoss(m, c, wh);
+}
+function drawPortalFx(p) {
+  const t = gameT;
+  ctx.save(); ctx.translate(p.x, p.y + .5);
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = ['#c58cff', '#7ff0ff', '#ff8ce8'][i]; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 4.5 - i * 1.2, 5.5 - i * 1.4, t * (2 + i) * (i % 2 ? -1 : 1), 0, 4.2); ctx.stroke();
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = t * 3 + i * 1.57, r = 6 + Math.sin(t * 4 + i) * 2;
+    ctx.fillStyle = '#e8d4ff'; ctx.fillRect(Math.cos(a) * r - .5, Math.sin(a) * r * 1.2 - .5, 1.5, 1.5);
+  }
+  ctx.restore();
+}
+function drawArrow(a) {
+  ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(a.vy, a.vx));
+  ctx.fillStyle = '#1b1410'; ctx.fillRect(-7, -1.5, 13, 3);
+  ctx.fillStyle = '#c9a36a'; ctx.fillRect(-6, -.5, 10, 1);
+  ctx.fillStyle = '#dfe6ee'; ctx.fillRect(3, -1, 3, 2);
+  ctx.fillStyle = '#e74c3c'; ctx.fillRect(-7, -1.5, 2, 1); ctx.fillRect(-7, .5, 2, 1);
+  ctx.restore();
 }
 function drawBoss(m, c, wh) {
   const t = gameT, stun = m.mode === 'stun', wob = stun ? 0 : Math.sin(m.ph * 4);
@@ -1112,7 +1673,20 @@ function panel(x, w) {
   ctx.fillStyle = '#e2c25a'; ctx.fillRect(x, 33, w, 2);
 }
 function drawHUD() {
-  panel(0, 285); panel(400, 240);
+  panel(0, 285); panel(290, 105); panel(400, 240);
+  // klocka: sol eller måne
+  const night = darkness() > .5;
+  if (night) {
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(305, 17, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f4f0d0'; ctx.beginPath(); ctx.arc(305, 17, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2a1e10'; ctx.beginPath(); ctx.arc(309, 14, 7, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = '#ffb020'; for (let i = 0; i < 8; i++) { const a = i * .785 + gameT * .5; ctx.fillRect(305 + Math.cos(a) * 9 - 1.5, 17 + Math.sin(a) * 9 - 1.5, 3, 3); }
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(305, 17, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(305, 17, 6, 0, 7); ctx.fill();
+  }
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = night ? '#b8c8ff' : '#ffe680'; ctx.fillText(dayName(), 320, 15);
+  ctx.fillStyle = '#7ff0ff'; ctx.fillText('◆ ' + P.gems, 320, 29);
   for (let i = 0; i < P.maxHp / 2; i++) {
     const x = 8 + i * 22, y = 8, f = P.hp >= (i + 1) * 2 ? 2 : P.hp === i * 2 + 1 ? 1 : 0;
     heartPath(x, y); ctx.fillStyle = '#4a1010'; ctx.fill();
@@ -1129,7 +1703,7 @@ function drawHUD() {
   ctx.fillStyle = '#e74c3c'; ctx.fillRect(228, 12, 12, 14); ctx.fillStyle = '#ccc'; ctx.fillRect(231, 6, 6, 6);
   ctx.fillStyle = '#fff'; ctx.fillText('×' + P.potions, 245, 24);
   ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = '#f5dc84'; ctx.fillText(`Ledtrådar ${clues.size}/2`, 410, 23);
-  if (P.sword) spr(ctx, 525, 9, [[0, 0, 3, 12, '#bcd4ff'], [-2, 10, 7, 2, '#8b5a2b'], [0, 12, 3, 4, '#5a3a1a']]);
+  spr(ctx, WEAPONS[P.weapon].bow ? 528 : 526, WEAPONS[P.weapon].long ? 30 : 29, rotRects(WEAPONS[P.weapon].spr, 'up'));
   if (P.shield) spr(ctx, 541, 9, [[0, 0, 10, 13, '#8a8f99'], [3, 2, 4, 9, '#c0392b', 1]]);
   ctx.textAlign = 'right'; ctx.fillStyle = hero.col; ctx.font = 'bold 15px sans-serif'; ctx.fillText(hero.name, W - 10, 23);
 }
@@ -1156,23 +1730,53 @@ function drawDialog() {
   ctx.fillText(dialog.i < dialog.lines.length - 1 ? 'E / Mellanslag ▶' : 'E / Mellanslag ✓', W - 36, H - 30);
 }
 function drawShop() {
+  const sh = SHOPS[shop.kind], rows = sh.items.concat([{ n: shop.kind === 'shop' ? 'Lämna butiken' : 'Hej då!' }]);
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
-  box(100, 40, 440, 400);
-  outlined('BUTIKEN', W / 2, 78, 'bold 26px sans-serif', '#f5dc84');
-  ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  ctx.fillText(`Du har ${P.coins} mynt`, W / 2, 102);
-  SHOP.forEach((it, i) => {
-    const y = 116 + i * 52, s = shop.sel === i;
-    ctx.fillStyle = s ? 'rgba(226,194,90,.3)' : 'rgba(255,255,255,.05)'; ctx.fillRect(120, y, 400, 44);
-    if (s) { ctx.strokeStyle = '#e2c25a'; ctx.lineWidth = 2; ctx.strokeRect(120, y, 400, 44); }
-    ctx.textAlign = 'left'; ctx.font = 'bold 17px sans-serif'; ctx.fillStyle = '#fff';
-    const owned = (i === 1 && P.sword) || (i === 2 && P.shield) || (i === 3 && P.heart);
-    ctx.fillText((i < 4 ? (i + 1) + '. ' : '') + it.n + (owned ? '  (har)' : ''), 134, y + 20);
-    if (it.d) { ctx.font = '13px sans-serif'; ctx.fillStyle = '#ccc'; ctx.fillText(it.d, 134, y + 37); }
-    if (it.p) { ctx.textAlign = 'right'; ctx.font = 'bold 17px sans-serif'; ctx.fillStyle = '#ffd84a'; ctx.fillText(it.p + ' mynt', 506, y + 27); }
+  box(90, 30, 460, 420);
+  outlined(sh.title, W / 2, 66, 'bold 26px sans-serif', '#f5dc84');
+  ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.fillText(`Du har ${P.coins} mynt · ${P.potions} drycker · ${P.gems} diamanter`, W / 2, 90);
+  rows.forEach((it, i) => {
+    const y = 102 + i * 46, s = shop.sel === i;
+    ctx.fillStyle = s ? 'rgba(226,194,90,.3)' : 'rgba(255,255,255,.05)'; ctx.fillRect(110, y, 420, 40);
+    if (s) { ctx.strokeStyle = '#e2c25a'; ctx.lineWidth = 2; ctx.strokeRect(110, y, 420, 40); }
+    ctx.textAlign = 'left'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#fff';
+    const has = it.price && ownsItem(it);
+    ctx.fillText((it.price ? (i + 1) + '. ' : '') + it.n + (has ? '  (har)' : ''), 122, y + 18);
+    if (it.d) { ctx.font = '12px sans-serif'; ctx.fillStyle = '#ccc'; ctx.fillText(it.d, 122, y + 34); }
+    if (it.price) { ctx.textAlign = 'right'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = it.price.gems ? '#7ff0ff' : it.price.potions ? '#ff8a9a' : '#ffd84a'; ctx.fillText(priceText(it.price), 518, y + 25); }
   });
   ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#9fe3a0'; ctx.fillText(shop.msg, W / 2, 400);
-  ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa'; ctx.fillText('↑/↓ välj · Enter köp · Esc lämna', W / 2, 422);
+  ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa'; ctx.fillText('↑/↓ välj · Enter ' + (shop.kind === 'shop' ? 'köp' : 'byt') + ' · Esc lämna', W / 2, 428);
+}
+function drawChoice() {
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H);
+  const h = 150 + choice.opts.length * 44, y0 = (H - h) / 2;
+  box(70, y0, 500, h, 'rgba(24,16,40,.95)', '#b98cff');
+  outlined(choice.title, W / 2, y0 + 36, 'bold 22px sans-serif', '#d9b8ff');
+  ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  const lines = wrap(choice.text, 440); lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + 66 + i * 22));
+  const oy = y0 + 66 + lines.length * 22;
+  choice.opts.forEach((o, i) => {
+    const y = oy + i * 44, s = choice.sel === i;
+    ctx.fillStyle = s ? 'rgba(185,140,255,.35)' : 'rgba(255,255,255,.06)'; ctx.fillRect(100, y, 440, 36);
+    if (s) { ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 2; ctx.strokeRect(100, y, 440, 36); }
+    ctx.textAlign = 'left'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(`${i + 1}. ${o}`, 116, y + 23);
+  });
+  ctx.textAlign = 'center'; ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa';
+  ctx.fillText('↑/↓ välj · Enter svara · Esc avbryt', W / 2, y0 + h - 14);
+}
+function drawPortalTravel() {
+  const t = portal.t;
+  ctx.fillStyle = '#12061f'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 14; i++) {
+    const r = ((i * 40 + t * 260) % 560);
+    ctx.strokeStyle = ['#c58cff', '#7ff0ff', '#ff8ce8'][i % 3]; ctx.globalAlpha = Math.max(0, 1 - r / 560); ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, r, r * .75, t * (i % 2 ? 1 : -1), 0, 5.5); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(t * 3); ctx.scale(4, 4); drawHero(ctx, 0, 0, hero, 'down', false, t); ctx.restore();
+  outlined(`Portalen tar dig till ${world[portal.dest].name}...`, W / 2, 60, 'bold 24px sans-serif', '#fff');
 }
 function drawTitle() {
   const t = gameT;
@@ -1201,7 +1805,7 @@ function drawTitle() {
     outlined(h.desc[1], cx, 368, '14px sans-serif', '#ddd');
   });
   outlined('← / → välj   ·   Enter starta', W / 2, 420, 'bold 18px sans-serif', '#fff');
-  outlined('Världen ser olika ut varje gång du spelar!', W / 2, 452, '14px sans-serif', '#c9b8ff');
+  outlined('Portaler, gruvor, gåtor och nattens monster – och världen ser olika ut varje gång!', W / 2, 452, '14px sans-serif', '#c9b8ff');
 }
 function drawTravel() {
   const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5aa6e8'); gr.addColorStop(1, '#d6eefc');
@@ -1235,6 +1839,28 @@ function glow() {
   }
   return glowC;
 }
+let nightC = null;
+function drawNight(d, c) {
+  if (!nightC) { nightC = document.createElement('canvas'); nightC.width = W; nightC.height = H; }
+  const g = nightC.getContext('2d');
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+  g.fillStyle = `rgba(6,8,32,${d * .82})`; g.fillRect(0, 0, W, H);
+  if (d < .9 && dayPhase() < .7) { g.fillStyle = `rgba(255,110,40,${(1 - d) * .12})`; g.fillRect(0, 0, W, H); }
+  g.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.6, `rgba(0,0,0,${a * .6})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  hole(c.x * S, c.y * S, P.lamp ? 160 : 105, .95);
+  for (const p of portalFx) hole(p.x * S, p.y * S, 60, .8);
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) {
+    const ch = grid[y][x];
+    if ((ch === 'h' || ch === 'S') && grid[y - 1][x] === ch) hole(x * T * S + 16, y * T * S + 16, 34, .7);
+  }
+  g.globalCompositeOperation = 'source-over';
+  ctx.drawImage(nightC, 0, 0);
+}
 let vig = null;
 function vignette() {
   if (!vig) {
@@ -1251,6 +1877,7 @@ function draw() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (state === 'title') return drawTitle();
   if (state === 'travel') return drawTravel();
+  if (state === 'portal') return drawPortalTravel();
 
   ctx.save();
   if (shakeT > 0) ctx.translate((Math.random() - .5) * shakeM * 2, (Math.random() - .5) * shakeM * 2);
@@ -1258,6 +1885,7 @@ function draw() {
   ctx.save(); ctx.scale(S, S);
   spikes.forEach(drawSpike);
   cur.torches.forEach(drawTorch);
+  portalFx.forEach(drawPortalFx);
   for (const w of waves) {
     ctx.strokeStyle = `rgba(255,140,40,${1 - w.r / w.max})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 7); ctx.stroke();
     ctx.strokeStyle = `rgba(255,240,180,${1 - w.r / w.max})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 7); ctx.stroke();
@@ -1268,8 +1896,9 @@ function draw() {
   ents.sort((a, b) => (a.y + (a.h || 10)) - (b.y + (b.h || 10)));
   for (const e of ents) {
     if (e.hero) { if (!(P.inv > 0 && Math.floor(P.inv * 10) % 2 && state === 'play')) drawHero(ctx, c.x, c.y - 1, hero, P.dir, P.atk > 0, P.walk); }
-    else drawMon(e);
+    else { if (e.rise > 0) ctx.globalAlpha = 1 - e.rise / .8; drawMon(e); ctx.globalAlpha = 1; }
   }
+  arrows.forEach(drawArrow);
   for (const s of shots) {
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
     ctx.fillStyle = '#1b1410'; ctx.fillRect(-5, -2, 10, 4);
@@ -1280,7 +1909,8 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  if (cur.kind === 'room') {
+  if (cur.kind === 'out' && darkness() > .01) drawNight(darkness(), c);
+  if (cur.kind === 'room' && !cur.cozy) {
     ctx.drawImage(vignette(), c.x * S - 640, c.y * S - 480);
     for (const tc of cur.torches) {
       const r = 58 + Math.sin(gameT * 9 + tc.x) * 3;
@@ -1294,10 +1924,15 @@ function draw() {
   for (const [txt, x, y] of cur.labels) outlined(txt, x * T * S, y * T * S, 'bold 12px sans-serif', '#fff');
   drawHUD();
   if (cur.boss) drawBossBar();
+  if (cur.mine || mapId === 'gruva') {
+    box(8, H - 44, 196, 34, 'rgba(20,14,8,.85)', mineDone ? '#7fe39a' : '#7ff0ff');
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = mineDone ? '#7fe39a' : '#fff';
+    ctx.fillText(mineDone ? 'Gruvvärlden klarad! ✓' : `Gruvpoäng: ${P.minePts} / 100`, 20, H - 22);
+  }
 
   if (state === 'play') {
-    const it = nearInteract();
-    if (it) { ctx.font = 'bold 16px sans-serif'; const w = ctx.measureText(PROMPTS[it.ch]).width + 30; box(W / 2 - w / 2, H - 50, w, 36); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(PROMPTS[it.ch], W / 2, H - 26); }
+    const it = nearInteract(), txt = it && promptFor(it.ch);
+    if (txt) { ctx.font = 'bold 16px sans-serif'; const w = ctx.measureText(txt).width + 30; box(W / 2 - w / 2, H - 50, w, 36); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H - 26); }
   }
   if (toast) { ctx.globalAlpha = Math.min(1, toast.t * 2); outlined(toast.text, W / 2, 64, 'bold 19px sans-serif', '#ffe680'); ctx.globalAlpha = 1; }
   if (mapLabelT > 0 && state !== 'dialog') { ctx.globalAlpha = Math.min(1, mapLabelT); outlined(cur.name, W / 2, 112, 'bold 30px sans-serif', '#fff'); ctx.globalAlpha = 1; }
@@ -1305,10 +1940,11 @@ function draw() {
 
   if (state === 'dialog') drawDialog();
   if (state === 'shop') drawShop();
+  if (state === 'choice') drawChoice();
   if (state === 'dead') {
     ctx.fillStyle = 'rgba(60,0,0,.75)'; ctx.fillRect(0, 0, W, H);
     outlined('Du svimmade!', W / 2, 200, 'bold 40px sans-serif', '#ff8080');
-    outlined('Byäldsten hittade dig och bar hem dig till byn.', W / 2, 245, '18px sans-serif', '#fff');
+    outlined(P.home ? 'Du vaknar upp hemma i din säng.' : 'Byäldsten hittade dig och bar hem dig till byn.', W / 2, 245, '18px sans-serif', '#fff');
     outlined('Tryck Enter', W / 2, 300, 'bold 20px sans-serif', '#ffe680');
   }
   if (state === 'win') {
@@ -1319,6 +1955,7 @@ function draw() {
     outlined(`${hero.name} besegrade Monsterkungen`, W / 2, 200, '20px sans-serif', '#fff');
     outlined('och lämnade tillbaka skatten till byn!', W / 2, 228, '20px sans-serif', '#fff');
     outlined(`Mynt: ${P.coins}     Tid: ${m}:${s}`, W / 2, 285, 'bold 22px sans-serif', '#ffe680');
+    outlined(`Diamanter: ${P.gems}   ·   Gåtor lösta: ${riddleCount}   ·   Gruvan: ${mineDone ? 'klarad!' : P.minePts + '/100'}`, W / 2, 318, '16px sans-serif', '#c9e8ff');
     outlined('Tryck Enter för att spela igen – i en ny värld!', W / 2, 360, 'bold 18px sans-serif', '#fff');
   }
 }
