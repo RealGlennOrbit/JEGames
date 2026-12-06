@@ -1,17 +1,42 @@
 # Tvillingarna och Templens Skatt
 
-Ett äventyrsspel i webbläsaren. Allt finns i en enda fil, `index.html`, så spelet fungerar direkt på GitHub Pages (eller om man bara öppnar filen i en webbläsare).
+Ett äventyrsspel i webbläsaren för barn 7–10 år. Det är bara statiska filer, så spelet fungerar direkt på GitHub Pages eller när man öppnar `index.html` i en webbläsare.
 
 ## Styrning
 
-| Tangent | Gör |
+Spelet går att spela med **fyrvägsjoystick och en knapp**, med tangentbord eller med en handkontroll (USB/Bluetooth via Gamepad API).
+
+| Joystick / tangentbord | Gör |
 |---|---|
-| Pilar / WASD | Gå |
-| Mellanslag | Slå / skjut / hugga |
-| E | Öppna, prata, gå in |
-| H | Drick hälsodryck |
-| Q | Byt vapen |
-| 1–5 / Enter | Välj i butiker och gåtor |
+| Joystick, pilar eller WASD | Gå, välja i menyer |
+| **Knappen** (Mellanslag, Enter, E, Z, X, Ctrl, Alt, Shift eller valfri knapp på handkontrollen) | Prata och öppna om något finns nära, annars slå |
+| **Håll in knappen** | Öppna ryggsäcken: byt vapen eller drick hälsodryck |
+
+Extra genvägar på tangentbordet: Q byter vapen, H dricker hälsodryck, Esc stänger menyer och 1–9 väljer i menyer.
+
+## Anpassat för 7–10 år
+
+- Kort och enkel text.
+- Lättare gåtor. Svarar man fel tas det svaret bort och man får försöka igen.
+- Snällare monster: de gör mindre skada och nattens mosstroll och spöken är färre och långsammare.
+- Fler hjärtan från start, och en hälsodryck dricks automatiskt när hjärtana nästan är slut.
+
+## Filer
+
+| Fil | Innehåll |
+|---|---|
+| `index.html` | Sidan som laddar allt |
+| `css/style.css` | Utseendet på sidan |
+| `js/core.js` | Rityta och slumpfunktioner |
+| `js/input.js` | Styrning: tangentbord, joystick och handkontroll |
+| `js/data.js` | Hjältar, teman och kartor |
+| `js/world.js` | Slumpar fram världen |
+| `js/state.js` | Vapen, gåtor, ryggsäck, dag och natt |
+| `js/game.js` | Spellogiken |
+| `js/draw-*.js` | Allt som ritas |
+| `js/main.js` | Startar spelet |
+
+Filerna är vanliga skript, inte moduler. Därför fungerar spelet både på GitHub Pages och om man bara dubbelklickar på `index.html`. Ingen byggprocess behövs.
 
 ## Det här finns i spelet
 
@@ -19,8 +44,8 @@ Ett äventyrsspel i webbläsaren. Allt finns i en enda fil, `index.html`, så sp
 - **Portaler**: portalen i Byn leder till *Gruvvärlden*, portalen på Toppen till *Molnvärlden*.
 - **Gruvvärlden**: prata med gruvarbetaren och få en hacka. Hugg diamanter (10 p) och guld (5 p). Vid 100 poäng är världen klarad.
 - **Hus**: köp huset i Byn eller flytta in i den övergivna stugan i Bergspasset. Sov i sängen för att hoppa över natten. Svimmar du vaknar du hemma.
-- **Dag och natt**: när det mörknar kommer zombier och spöken fram utomhus. När solen går upp flyr de.
-- **Vapen**: träsvärd, järnsvärd, stridsyxa, spjut, pilbåge, hacka och diamantsvärd. Köp i butiken eller byt till dig hos handlaren.
+- **Dag och natt**: när det mörknar kommer mosstroll och spöken fram utomhus. När solen går upp flyr de.
+- **Vapen**: träsvärd, järnsvärd, stridsyxa, spjut, pilbåge, hacka och diamantsvärd. Köp i butiken eller byt till dig hos handlaren. Byt vapen i ryggsäcken.
 - **Gåtor**: gåtstenar finns på Berget, Toppen, i Bergspasset, i Molnvärlden och i grottan. Sfinxen i Molnvärlden har tre gåtor i rad.
 - **Bergen**: grottan på Berget leder genom tre grottrum (ett är spärrat tills du löst en gåta) ut till det hemliga Bergspasset.
 
