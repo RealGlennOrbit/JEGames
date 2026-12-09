@@ -4,6 +4,8 @@ Ett äventyrsspel i webbläsaren för barn 7–10 år. Det är bara statiska fil
 
 ## Styrning
 
+Instruktionerna i spelet visar tangentbordet (piltangenter, Mellanslag, Tab, Q, H och P). Joystick med en knapp och handkontroll fungerar precis som förut.
+
 Spelet går att spela med **fyrvägsjoystick och en knapp**, med tangentbord eller med en handkontroll (USB/Bluetooth via Gamepad API).
 
 | Joystick / tangentbord | Gör |

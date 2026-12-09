@@ -120,7 +120,7 @@ function drawTitle() {
   ctx.fillText('✎  Egen hjälte', bx + bw / 2, by + 18);
   ctx.globalAlpha = 1;
 
-  outlined(tFocus === 'create' ? '↑ tillbaka till hjältarna · knappen = skapa' : '← → välj · knappen = spela · ↓ egen hjälte',
+  outlined(tFocus === 'create' ? '↑ tillbaka till hjältarna · Mellanslag = skapa' : '← → välj · Mellanslag = spela · ↓ egen hjälte',
            W / 2 - 70, 424, 'bold 15px sans-serif', '#fff');
   if (tMsg) { ctx.globalAlpha = Math.min(1, tMsg.t * 2); outlined(tMsg.text, W / 2 - 80, 454, 'bold 16px sans-serif', '#7fe39a'); ctx.globalAlpha = 1; }
   else outlined('Spelet sparas av sig självt. Varje hjälte har sitt eget spel.', W / 2 - 70, 454, '13px sans-serif', '#c9b8ff');
@@ -170,7 +170,7 @@ function finishCreate() {
   const i = customHeroes.findIndex(x => x.id === cr.edit);
   if (i >= 0) customHeroes[i] = h; else customHeroes.push(h);
   storeHeroes();
-  hero = h; toTitle(cr.edit ? `${name} är ändrad!` : `Hej ${name}! Tryck på knappen för att börja spela.`);
+  hero = h; toTitle(cr.edit ? `${name} är ändrad!` : `Hej ${name}! Tryck på MELLANSLAG för att börja spela.`);
   cr = null;
 }
 function cycleLook(key, d) { const n = LOOKS[key].length; cr.look[key] = (cr.look[key] + d + n) % n; }
@@ -259,7 +259,7 @@ function drawCreate() {
       });
     }
   });
-  outlined(cr.msg || '↑ ↓ välj rad · ← → eller knappen byter · knappen på Namn skriver namnet', W / 2, 440, 'bold 14px sans-serif', cr.msg ? '#7fe39a' : '#fff');
+  outlined(cr.msg || '↑ ↓ välj rad · ← → byter · Mellanslag på Namn ändrar namnet', W / 2, 440, 'bold 14px sans-serif', cr.msg ? '#7fe39a' : '#fff');
 }
 function drawNameBoard() {
   box(240, 70, 370, 340, 'rgba(20,14,8,.9)');
@@ -279,5 +279,5 @@ function drawNameBoard() {
     ctx.fillStyle = s ? (i ? '#7fe39a' : '#e2c25a') : 'rgba(255,255,255,.08)'; ctx.fillRect(px, py, 160, 40);
     ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = s ? '#000' : '#fff'; ctx.fillText(txt, px + 80, py + 27);
   });
-  outlined(cr.msg || 'Joysticken väljer bokstav · knappen skriver · eller skriv på tangentbordet', W / 2, 440, 'bold 14px sans-serif', cr.msg ? '#ff9a7a' : '#fff');
+  outlined(cr.msg || 'Skriv namnet på tangentbordet · Enter när du är klar', W / 2, 440, 'bold 14px sans-serif', cr.msg ? '#ff9a7a' : '#fff');
 }

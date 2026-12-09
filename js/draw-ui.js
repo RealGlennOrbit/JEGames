@@ -86,7 +86,7 @@ function drawDialog() {
   ctx.font = '18px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
   wrap(txt, W - 80).forEach((l, i) => ctx.fillText(l, 40, y + i * 23));
   ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#e2c25a';
-  ctx.fillText(dialog.i < dialog.lines.length - 1 ? 'Knappen ▶' : 'Knappen ✓', W - 36, H - 30);
+  ctx.fillText(dialog.i < dialog.lines.length - 1 ? 'Mellanslag ▶' : 'Mellanslag ✓', W - 36, H - 30);
 }
 function drawShop() {
   const sh = SHOPS[shop.kind], rows = sh.items.concat([{ n: shop.kind === 'shop' ? 'Lämna butiken' : 'Hej då!' }]);
@@ -106,7 +106,7 @@ function drawShop() {
     if (it.price) { ctx.textAlign = 'right'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = it.price.gems ? '#7ff0ff' : it.price.potions ? '#ff8a9a' : '#ffd84a'; ctx.fillText(priceText(it.price), 518, y + 25); }
   });
   ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#9fe3a0'; ctx.fillText(shop.msg, W / 2, 400);
-  ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa'; ctx.fillText('↑ ↓ välj · knappen ' + (shop.kind === 'shop' ? 'köper' : 'byter'), W / 2, 428);
+  ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa'; ctx.fillText('↑ ↓ välj · Mellanslag ' + (shop.kind === 'shop' ? 'köper' : 'byter') + ' · Esc lämnar', W / 2, 428);
 }
 function drawChoice() {
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H);
@@ -124,7 +124,7 @@ function drawChoice() {
     ctx.textAlign = 'left'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText((s ? '▶ ' : '   ') + o, 112, y + oh / 2 + 2);
   });
   ctx.textAlign = 'center'; ctx.font = '13px sans-serif'; ctx.fillStyle = '#aaa';
-  ctx.fillText('↑ ↓ välj · knappen väljer', W / 2, y0 + h - 14);
+  ctx.fillText('↑ ↓ välj · Mellanslag väljer · Esc stänger', W / 2, y0 + h - 14);
 }
 function drawPortalTravel() {
   const t = portal.t;
@@ -275,7 +275,7 @@ function draw() {
   }
   if (state === 'play') {
     ctx.globalAlpha = .7; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-    ctx.fillText('Håll in knappen = ryggsäck och paus', W - 8, H - 6); ctx.globalAlpha = 1;
+    ctx.fillText('Tab = ryggsäck · Q = byt vapen · H = drick · P = paus', W - 8, H - 6); ctx.globalAlpha = 1;
     const it = nearInteract(), txt = it && promptFor(it.ch);
     if (txt) { ctx.font = 'bold 16px sans-serif'; const w = ctx.measureText(txt).width + 30; box(W / 2 - w / 2, H - 50, w, 36); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H - 26); }
   }
@@ -290,7 +290,7 @@ function draw() {
     ctx.fillStyle = 'rgba(60,0,0,.75)'; ctx.fillRect(0, 0, W, H);
     outlined('Du svimmade!', W / 2, 200, 'bold 40px sans-serif', '#ff8080');
     outlined(P.home ? 'Du vaknar upp hemma i din säng.' : 'Byäldsten hittade dig och bar hem dig till byn.', W / 2, 245, '18px sans-serif', '#fff');
-    outlined('Tryck på knappen', W / 2, 300, 'bold 20px sans-serif', '#ffe680');
+    outlined('Tryck på MELLANSLAG', W / 2, 300, 'bold 20px sans-serif', '#ffe680');
   }
   if (state === 'win') {
     ctx.fillStyle = 'rgba(40,25,0,.85)'; ctx.fillRect(0, 0, W, H);
@@ -301,6 +301,6 @@ function draw() {
     outlined('och lämnade tillbaka skatten till byn!', W / 2, 228, '20px sans-serif', '#fff');
     outlined(`Mynt: ${P.coins}     Tid: ${m}:${s}`, W / 2, 285, 'bold 22px sans-serif', '#ffe680');
     outlined(`Diamanter: ${P.gems}   ·   Gåtor: ${riddleCount}   ·   Världar klarade: ${questDone.size + (mineDone ? 1 : 0)} av 4`, W / 2, 318, '16px sans-serif', '#c9e8ff');
-    outlined('Tryck på knappen för att spela igen!', W / 2, 360, 'bold 18px sans-serif', '#fff');
+    outlined('Tryck på MELLANSLAG för att spela igen!', W / 2, 360, 'bold 18px sans-serif', '#fff');
   }
 }

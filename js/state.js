@@ -136,8 +136,9 @@ function newGame() {
     'Byäldsten: Linbanan tar dig upp till bergen. Det kostar 5 mynt.',
     'Byäldsten: Den lila portalen leder till en gruva med diamanter! Det finns fler portaler till andra världar.',
     'Byäldsten: När det blir mörkt kommer busiga nattmonster. Men de är inte så starka.',
-    'Så spelar du: Styr med pilarna (eller joysticken).',
-    'Tryck på KNAPPEN för att slå, prata och öppna kistor.',
-    'HÅLL IN knappen för att öppna ryggsäcken. Där byter du vapen och dricker hälsodryck.',
+    'Så spelar du: Gå med PILTANGENTERNA.',
+    'Tryck på MELLANSLAG för att slå, prata och öppna kistor.',
+    'Tryck Q för att byta vapen och H för att dricka hälsodryck. TAB öppnar ryggsäcken.',
+    'Tryck P när du vill pausa, spara eller byta spelare.',
   ]);
 }

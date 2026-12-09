@@ -131,7 +131,7 @@ const PROMPTS = { C: 'Öppna kistan', S: 'Gå in i butiken', U: 'Åk linbana upp
                   h: 'Gå in i huset', V: 'Byt saker', I: 'Prata med pingvinen', J: 'Prata med apan', B: 'Prata med bagaren', R: 'Läs gåtan', M: 'Prata', F: 'Prata med sfinxen' };
 const promptFor = ch => '● ' + (ch === 'Z' ? (owned.has(cur.house) ? 'Sova' : 'Bo här?') : PROMPTS[ch]);
 const TIPS = [
-  'Byäldsten: Tips! Håll in knappen för att byta vapen. Spjutet når långt!',
+  'Byäldsten: Tips! Tryck Q för att byta vapen. Spjutet når långt!',
   'Byäldsten: Tips! Handlaren byter diamanter mot fina vapen.',
   'Byäldsten: Tips! Har du ett eget hus kan du sova där.',
   'Byäldsten: Tips! Gåtstenarna ger mynt om du svarar rätt.',
@@ -244,7 +244,7 @@ function talkMiner() {
   if (!minerMet) {
     say(['Gruvarbetaren: Hej på dig! Välkommen till Gruvvärlden!',
          'Gruvarbetaren: I gruvan finns DIAMANTER (10 poäng) och GULD (5 poäng).',
-         'Gruvarbetaren: Här får du en HACKA! Den har du i handen nu. Slå på stenarna med knappen.',
+         'Gruvarbetaren: Här får du en HACKA! Den har du i handen nu. Slå på stenarna med MELLANSLAG.',
          'Gruvarbetaren: Får du 100 poäng har du klarat Gruvvärlden!'],
         () => { minerMet = true; giveWeapon('hacka'); toastMsg('Du fick en HACKA!'); });
   } else if (mineDone && !minerPaid) {
@@ -594,7 +594,7 @@ function tryMine(r, wp) {
   const { tx, ty, ch } = best, X = tx * T + 8, Y = ty * T + 8;
   if (!wp.mine) {
     poof(X, Y, '#ccc', 3);
-    if (mineHint <= 0) { mineHint = 3; toastMsg(hasW('hacka') ? 'Ta fram HACKAN! Håll in knappen.' : 'Du behöver en HACKA. Prata med gruvarbetaren!'); }
+    if (mineHint <= 0) { mineHint = 3; toastMsg(hasW('hacka') ? 'Ta fram HACKAN! Tryck Q.' : 'Du behöver en HACKA. Prata med gruvarbetaren!'); }
     return;
   }
   const k = `${mapId}:${tx},${ty}`; oreHits[k] = (oreHits[k] || 0) + 1;
