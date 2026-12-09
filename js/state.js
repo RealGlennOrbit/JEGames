@@ -85,12 +85,22 @@ function drinkPotion(auto) {
 function openBag() {
   const list = P.weapons.slice();
   const opts = list.map(k => (k === P.weapon ? '✓ ' : '') + WEAPONS[k].n + ' – ' + WEAPONS[k].tip);
-  opts.push(`Drick hälsodryck (du har ${P.potions})`, 'Stäng ryggsäcken');
+  opts.push(`Drick hälsodryck (du har ${P.potions})`, 'Paus · spara · byt spelare', 'Stäng ryggsäcken');
   ask('RYGGSÄCKEN', 'Välj ett vapen, eller drick en hälsodryck.', opts, i => {
     if (i < list.length) { P.weapon = list[i]; toastMsg(`Nu har du: ${WEAPONS[P.weapon].n}`); }
     else if (i === list.length) drinkPotion();
+    else if (i === list.length + 1) openPause();
   });
   choice.sel = list.indexOf(P.weapon);
+}
+const genitive = n => /[sxz]$/i.test(n) ? n : n + 's';   // Johns, Edvins, men Hans
+// Paus: spelet sparas, och nästa spelare kan ta över
+function openPause() {
+  saveGame();
+  ask('PAUS', `${genitive(hero.name)} spel är sparat. Vill du spela vidare, eller ska någon annan spela?`,
+      ['Spela vidare', 'Byt spelare'], i => {
+        if (i === 1) { saveGame(); toTitle(`${genitive(hero.name)} spel är sparat. Vem spelar nu?`); }
+      });
 }
 function ask(title, text, opts, onPick) { choice = { title, text, opts, sel: 0, onPick }; state = 'choice'; }
 
@@ -119,7 +129,8 @@ function newGame() {
   changeMap('by', START[0], START[1]);
   const other = HEROES.find(h => h !== hero).name;
   say([
-    `Byäldsten: Hej ${hero.name}! Din bror ${other} är ute och letar. Lyssna nu!`,
+    hero.custom ? `Byäldsten: Hej ${hero.name}! Tvillingarna John och Edvin är ute och letar. Lyssna nu!`
+                : `Byäldsten: Hej ${hero.name}! Din bror ${other} är ute och letar. Lyssna nu!`,
     'Byäldsten: Byns stora skatt är borta! Någon har tagit den.',
     'Byäldsten: Leta efter ledtrådar i templen. Det första templet ligger här i byn.',
     'Byäldsten: Linbanan tar dig upp till bergen. Det kostar 5 mynt.',

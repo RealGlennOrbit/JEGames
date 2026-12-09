@@ -64,6 +64,7 @@ function changeMap(id, tx, ty) {
     } else picks.push({ kind: 'treasure', x: 154, y: 66, w: 12, h: 12, t: 0 });
   }
   buildBg(); mapLabelT = 2.2; fadeT = 0.35;
+  saveGame();   // spara varje gång man kommer till ett nytt ställe
 }
 
 // ---------- Kollision ----------
@@ -409,6 +410,7 @@ function updatePlay(dt) {
   if (down.act && !actLock) { actHeld += dt; if (actHeld > .75) { actLock = true; openBag(); return; } }
   if (!down.act) actHeld = 0;
   if (pressed('bag')) { openBag(); return; }
+  if (pressed('pause') || pressed('back')) { openPause(); return; }
   if (pressed('swap')) swapWeapon();
   if (pressed('drink')) drinkPotion();
   updateNight(dt);
@@ -524,7 +526,7 @@ function updatePlay(dt) {
         poof(p.x + 5, p.y + 5, '#fff6b0', 10);
         toastMsg(n >= q.n ? `Alla ${q.things}! Gå till ${q.who.toLowerCase()}.` : `${n} av ${q.n} ${q.things}!`);
       }
-      else if (p.kind === 'treasure') { state = 'win'; return; }
+      else if (p.kind === 'treasure') { state = 'win'; deleteSave(heroId(hero)); return; }
     }
   }
   picks = picks.filter(p => !p.taken);
@@ -690,12 +692,9 @@ function update(dt) {
   floats = floats.filter(f => f.t > 0);
 
   switch (state) {
-    case 'title':
-      if (pressed('left') || pressed('up')) sel = 0;
-      if (pressed('right') || pressed('down')) sel = 1;
-      if (pressed('act')) { hero = HEROES[sel]; newGame(); }
-      break;
-    case 'play': updatePlay(dt); break;
+    case 'title': updateTitle(dt); break;
+    case 'create': updateCreate(); break;
+    case 'play': autoSave(dt); updatePlay(dt); break;
     case 'dialog':
       if (okKey()) {
         dialog.i++;
@@ -735,7 +734,7 @@ function update(dt) {
       }
       break;
     case 'win':
-      if (pressed('act') && stT > 1.5) state = 'title';
+      if (pressed('act') && stT > 1.5) toTitle();
       break;
   }
 }

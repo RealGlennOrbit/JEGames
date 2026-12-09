@@ -7,11 +7,11 @@
 // Allt i spelet går att göra med fyra riktningar och EN knapp ('act').
 //   Knappen: prata/öppna om något finns nära, annars slå.
 //   Håll in knappen en stund: öppna ryggsäcken (byta vapen, dricka).
-// Extra genvägar på tangentbordet: Q = byt vapen, H = drick, Esc = tillbaka.
+// Extra genvägar på tangentbordet: Q = byt vapen, H = drick, Esc = tillbaka/paus, P = paus.
 const KEYMAP = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
   ' ': 'act', enter: 'act', e: 'act', z: 'act', x: 'act', control: 'act', alt: 'act', shift: 'act',
-  q: 'swap', h: 'drink', escape: 'back', tab: 'bag',
+  q: 'swap', h: 'drink', escape: 'back', tab: 'bag', p: 'pause',
   1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9',
 };
 const down = {}, hit = {}, keyDown = {}, padDown = {};
@@ -22,6 +22,7 @@ function setBtn(b, on) {
 }
 const refresh = b => setBtn(b, !!(keyDown[b] || padDown[b]));
 addEventListener('keydown', e => {
+  if (typingKey(e)) { e.preventDefault(); return; }   // skriva namn på egen hjälte (menu.js)
   const b = KEYMAP[e.key.toLowerCase()]; if (!b) return;
   e.preventDefault();
   if (e.repeat) return;

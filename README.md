@@ -12,7 +12,16 @@ Spelet går att spela med **fyrvägsjoystick och en knapp**, med tangentbord ell
 | **Knappen** (Mellanslag, Enter, E, Z, X, Ctrl, Alt, Shift eller valfri knapp på handkontrollen) | Prata och öppna om något finns nära, annars slå |
 | **Håll in knappen** | Öppna ryggsäcken: byt vapen eller drick hälsodryck |
 
-Extra genvägar på tangentbordet: Q byter vapen, H dricker hälsodryck, Esc stänger menyer och 1–9 väljer i menyer.
+Extra genvägar på tangentbordet: Q byter vapen, H dricker hälsodryck, Esc eller P pausar och stänger menyer, och 1–9 väljer i menyer.
+
+## Spara, byta spelare och egen hjälte
+
+- **Varje hjälte har ett eget sparat spel.** Spelet sparas av sig självt när man kommer till ett nytt ställe, var 10:e sekund och när man stänger fliken. Det sparas i webbläsaren (localStorage), så det finns kvar på samma dator och i samma webbläsare.
+- **Byta spelare:** håll in knappen för att öppna ryggsäcken och välj **Paus · spara · byt spelare** (eller tryck Esc/P). Välj **Byt spelare** så kommer startskärmen fram och nästa person väljer sin hjälte.
+- **Fortsätta:** på startskärmen visar en hjälte med sparat spel var den är och hur långt den har kommit. Tryck på knappen och välj **Fortsätt**, eller **Börja om från början**.
+- **Egen hjälte:** tryck ↓ på startskärmen till den lilla knappen **✎ Egen hjälte** längst ner till höger. Skriv namnet med bokstavstavlan (joysticken väljer, knappen skriver) eller direkt på tangentbordet. Välj sedan tröja, keps, hår, hud och om hjälten ska vara STARK eller SNABB. Egna hjältar kan ändras eller tas bort från startskärmen. Det får finnas 6 egna hjältar.
+- När bokstavstavlan är öppen skriver bokstavstangenterna (även E, Z och X) bokstäver. Ctrl, Alt, Shift och knappar på handkontrollen fungerar fortfarande som knappen.
+- När skatten är hittad tas hjältens sparade spel bort, så nästa gång börjar äventyret om med en ny värld.
 
 ## Anpassat för 7–10 år
 
@@ -33,6 +42,8 @@ Extra genvägar på tangentbordet: Q byter vapen, H dricker hälsodryck, Esc st�
 | `js/world.js` | Slumpar fram världen |
 | `js/state.js` | Vapen, gåtor, ryggsäck, dag och natt |
 | `js/game.js` | Spellogiken |
+| `js/save.js` | Spara och fortsätta, egna hjältar |
+| `js/menu.js` | Startskärmen och "Egen hjälte" |
 | `js/draw-*.js` | Allt som ritas |
 | `js/main.js` | Startar spelet |
 

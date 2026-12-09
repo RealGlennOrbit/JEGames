@@ -5,7 +5,7 @@
 
 // ---------- Ritning: figurer ----------
 function drawHero(c, cx, cy, h, dir, atk, walk) {
-  const st = Math.round(Math.sin(walk * 12) * 1.5), sk = '#f1c27d', r = [];
+  const st = Math.round(Math.sin(walk * 12) * 1.5), sk = h.skin || '#f1c27d', hair = h.hair || '#6b3e1f', r = [];
   c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(cx, cy + 8, 6, 2, 0, 0, 7); c.fill();
   r.push([-4, 4 + st, 3, 4, '#3b2a1a'], [1, 4 - st, 3, 4, '#3b2a1a']);
   if (dir === 'left') r.push([-6, -2, 2, 5, sk]);
@@ -17,7 +17,7 @@ function drawHero(c, cx, cy, h, dir, atk, walk) {
   if (dir === 'left') r.push([2, -2, 3, 5, '#8b5a2b']);
   if (dir === 'right') r.push([-5, -2, 3, 5, '#8b5a2b']);
   r.push([-4, -10, 8, 7, sk]);
-  r.push(dir === 'up' ? [-4, -10, 8, 5, '#6b3e1f', 1] : [-4, -10, 8, 2, '#6b3e1f', 1]);
+  r.push(dir === 'up' ? [-4, -10, 8, 5, hair, 1] : [-4, -10, 8, 2, hair, 1]);
   r.push([-5, -12, 10, 3, h.cap]);
   if (dir === 'left') r.push([-8, -10, 4, 1, h.cap, 1]);
   else if (dir === 'right') r.push([4, -10, 4, 1, h.cap, 1]);

@@ -138,35 +138,7 @@ function drawPortalTravel() {
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(t * 3); ctx.scale(4, 4); drawHero(ctx, 0, 0, hero, 'down', false, t); ctx.restore();
   outlined(`Portalen tar dig till ${world[portal.dest].name}...`, W / 2, 60, 'bold 24px sans-serif', '#fff');
 }
-function drawTitle() {
-  const t = gameT;
-  const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1b3d'); gr.addColorStop(.6, '#3d2a5a'); gr.addColorStop(1, '#6a3a4a');
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 50; i++) { const x = (i * 97) % W, y = (i * 53) % 220; ctx.fillStyle = `rgba(255,255,255,${.4 + .6 * Math.abs(Math.sin(t * 1.5 + i))})`; ctx.fillRect(x, y, 2, 2); }
-  ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(540, 80, 26, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3d2a5a'; ctx.beginPath(); ctx.arc(530, 74, 24, 0, 7); ctx.fill();
-  ctx.fillStyle = '#24163a';
-  ctx.beginPath(); ctx.moveTo(0, 380); ctx.lineTo(90, 300); ctx.lineTo(180, 360); ctx.lineTo(300, 260); ctx.lineTo(420, 340); ctx.lineTo(520, 240); ctx.lineTo(W, 330); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-  ctx.fillStyle = '#1a1030';
-  ctx.beginPath(); ctx.moveTo(0, 420); ctx.lineTo(120, 340); ctx.lineTo(250, 410); ctx.lineTo(400, 300); ctx.lineTo(560, 400); ctx.lineTo(W, 360); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-  ctx.fillRect(505, 205, 30, 35); ctx.beginPath(); ctx.moveTo(498, 207); ctx.lineTo(520, 190); ctx.lineTo(542, 207); ctx.fill();
-  ctx.fillStyle = '#ffb84a'; ctx.fillRect(517, 220, 6, 10);
-  ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(60, 390); ctx.lineTo(500, 215); ctx.stroke();
-  const gp = (t * 0.08) % 1; ctx.fillStyle = '#c0392b'; ctx.fillRect(60 + gp * 440 - 6, 390 - gp * 175 + 2, 12, 9);
-  outlined('Tvillingarna', W / 2, 66, 'bold 46px sans-serif', '#f5dc84');
-  outlined('och Templens Skatt', W / 2, 104, 'bold 28px sans-serif', '#fff');
-  outlined('Vem vill du spela?', W / 2, 146, 'bold 18px sans-serif', '#ddd');
-  HEROES.forEach((h, i) => {
-    const cx = i === 0 ? 200 : 440, s = sel === i;
-    box(cx - 95, 160, 190, 225, s ? 'rgba(60,40,20,.95)' : 'rgba(20,14,8,.75)', s ? '#ffe680' : '#665');
-    ctx.save(); ctx.scale(5, 5); drawHero(ctx, cx / 5, 250 / 5, h, 'down', false, s ? t : 0); ctx.restore();
-    outlined(h.name, cx, 320, 'bold 24px sans-serif', s ? '#ffe680' : '#fff');
-    outlined(h.desc[0], cx, 346, 'bold 15px sans-serif', i === 0 ? '#ff9a7a' : '#8fe3ff');
-    outlined(h.desc[1], cx, 368, '14px sans-serif', '#ddd');
-  });
-  outlined('← → välj hjälte   ·   tryck på knappen', W / 2, 420, 'bold 18px sans-serif', '#fff');
-  outlined('Portaler, gruvor, gåtor och nattens monster – och världen ser olika ut varje gång!', W / 2, 452, '14px sans-serif', '#c9b8ff');
-}
+// Startskärmen och "Egen hjälte" ritas i menu.js
 function drawTravel() {
   const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5aa6e8'); gr.addColorStop(1, '#d6eefc');
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
@@ -236,6 +208,7 @@ function draw() {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (state === 'title') return drawTitle();
+  if (state === 'create') return drawCreate();
   if (state === 'travel') return drawTravel();
   if (state === 'portal') return drawPortalTravel();
 
@@ -302,7 +275,7 @@ function draw() {
   }
   if (state === 'play') {
     ctx.globalAlpha = .7; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-    ctx.fillText('Håll in knappen = ryggsäck', W - 8, H - 6); ctx.globalAlpha = 1;
+    ctx.fillText('Håll in knappen = ryggsäck och paus', W - 8, H - 6); ctx.globalAlpha = 1;
     const it = nearInteract(), txt = it && promptFor(it.ch);
     if (txt) { ctx.font = 'bold 16px sans-serif'; const w = ctx.measureText(txt).width + 30; box(W / 2 - w / 2, H - 50, w, 36); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H - 26); }
   }
