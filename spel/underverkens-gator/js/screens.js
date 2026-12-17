@@ -4,7 +4,7 @@ function showProfiles(){
   player = null; setTheme('menu');
   const list = store.profiles.filter(p => !p.cloud).sort((a,b) => (b.last||0) - (a.last||0));
   const showLocal = !(cloudOn() && store.schoolOnly);
-  app.innerHTML = topbar((/^https?:/.test(location.protocol) && location.pathname.replace(/index\.html$/, '') !== '/' ? '<a class="btn secondary small" href="../">← Alla spel</a>' : '') + '<button class="btn secondary small" id="adult">Vuxen</button>') + `<h1>Underverkens gåtor</h1><p class="center" style="font-size:1.4rem;font-weight:bold;color:#5a3a12;margin:0">Antikens sju underverk · Vem spelar idag?</p>
+  app.innerHTML = topbar((/^https?:/.test(location.protocol) && location.pathname.replace(/index\.html$/, '') !== '/' ? '<a class="btn secondary small" href="../../index.html">← Alla spel</a>' : '') + '<button class="btn secondary small" id="adult">Vuxen</button>') + `<h1>Underverkens gåtor</h1><p class="center" style="font-size:1.4rem;font-weight:bold;color:#5a3a12;margin:0">Antikens sju underverk · Vem spelar idag?</p>
     ${classSectionHTML()}
     ${showLocal ? `${cloudOn() ? '<h2 class="localhead">På den här datorn</h2>' : ''}<div class="profiles">${list.map(p => {
       const c = curWorld(p), done = (p.progress && p.progress.faros && p.progress.faros.done >= roomCount(6));
