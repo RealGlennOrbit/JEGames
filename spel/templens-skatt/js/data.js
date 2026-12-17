@@ -4,9 +4,10 @@
 // =====================================================================
 
 // ---------- Hjältarna ----------
+// Namnen väljs i portalens föräldraläge (vakt.js) och sparas bara i webbläsaren.
 const HEROES = [
-  { name: 'John',  shirt: '#2f6fd6', cap: '#c0392b', speed: 62, dmg: 2, cd: 0.38, desc: ['STARK', 'Slår hårdare'], col: '#7fb0ff' },
-  { name: 'Edvin', shirt: '#2fa84f', cap: '#e0b020', speed: 92, dmg: 1, cd: 0.30, desc: ['SNABB', 'Springer fortare'], col: '#7fe39a' },
+  { id: 'rod', name: VAKT.figur(0),  shirt: '#2f6fd6', cap: '#c0392b', speed: 62, dmg: 2, cd: 0.38, desc: ['STARK', 'Slår hårdare'], col: '#7fb0ff' },
+  { id: 'gul', name: VAKT.figur(1), shirt: '#2fa84f', cap: '#e0b020', speed: 92, dmg: 1, cd: 0.30, desc: ['SNABB', 'Springer fortare'], col: '#7fe39a' },
 ];
 
 // ---------- Rutor ----------

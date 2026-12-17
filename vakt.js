@@ -1,0 +1,121 @@
+/* VAKTEN: föräldrarnas val och speltiden. Används av portalen och av alla spel.
+   Allt sparas i webbläsaren (localStorage, nyckeln "spelportal"). Det är en barnspärr, inget riktigt lås. */
+(() => {
+'use strict';
+const NYCKEL = 'spelportal', tagg = document.currentScript, id = tagg && tagg.dataset.spel;
+const hem = tagg ? new URL('index.html', tagg.src).href : 'index.html';
+const tom = () => ({v:1, pin:null, reserv:null, salt:'', val:{}, nya:true, perDag:0, perVecka:0, anvant:{}, extra:{}, fel:0, vanta:0, figurer:[]});
+let minne = null, sparar = true;
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+function las(){
+  try{ const d = JSON.parse(localStorage.getItem(NYCKEL) || 'null'); const t = {...tom(), ...obj(d)};
+    t.val = obj(t.val); t.anvant = obj(t.anvant); t.extra = obj(t.extra); return minne = t;
+  }catch(e){ return minne || (minne = tom()); }
+}
+function andra(f){ const d = las(); f(d); minne = d;
+  try{ localStorage.setItem(NYCKEL, JSON.stringify(d)); sparar = true; }catch(e){ sparar = false; } return d; }
+const dag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function veckan(){ const n = new Date(), m = (n.getDay() + 6) % 7;                 // måndag till söndag
+  return Array.from({length:7}, (_, i) => dag(new Date(n.getFullYear(), n.getMonth(), n.getDate() - m + i))); }
+const summa = (o, dagar) => dagar.reduce((s, k) => s + (Number(o[k]) || 0), 0);
+const anvantIdag = () => summa(las().anvant, [dag()]), anvantVecka = () => summa(las().anvant, veckan());
+// sekunder kvar, eller Infinity utan gräns
+function kvar(){ const d = las(), v = veckan(), i = [dag()];
+  return Math.max(0, Math.min(d.perDag ? d.perDag*60 + summa(d.extra, i) - summa(d.anvant, i) : Infinity,
+    d.perVecka ? d.perVecka*60 + summa(d.extra, v) - summa(d.anvant, v) : Infinity)); }
+const veckoslut = () => { const d = las(), v = veckan(); return !!d.perVecka && d.perVecka*60 + summa(d.extra, v) - summa(d.anvant, v) <= 0; };
+// extratiden räknas från nu, även om gränsen har passerats
+function geExtra(min){ andra(d => { const v = veckan(), k = dag();
+  const over = Math.max(0, d.perDag ? summa(d.anvant,[k]) - d.perDag*60 - summa(d.extra,[k]) : 0, d.perVecka ? summa(d.anvant,v) - d.perVecka*60 - summa(d.extra,v) : 0);
+  d.extra[k] = (Number(d.extra[k]) || 0) + over + min*60; }); }
+function lagg(sek){ andra(d => { d.anvant[dag()] = (Number(d.anvant[dag()]) || 0) + sek;
+  for(const o of [d.anvant, d.extra]) Object.keys(o).sort().slice(0, -21).forEach(k => delete o[k]); }); }
+const synlig = i => { const d = las(); return Object.prototype.hasOwnProperty.call(d.val, i) ? !!d.val[i] : d.nya !== false; };
+function hash(s){ let a = 2166136261, b = 5381; for(let r = 0; r < 3000; r++) for(let i = 0; i < s.length; i++){ a = Math.imul(a ^ s.charCodeAt(i), 16777619); b = (Math.imul(b, 33) ^ s.charCodeAt(i) ^ (a >>> 13)) | 0; } return (a>>>0).toString(36) + (b>>>0).toString(36); }
+// tvillingarnas namn: väljs i föräldraläget och sparas bara i webbläsaren, aldrig i filerna
+const FIGURER = ['Röd keps', 'Gul keps'], rensa = t => String(t == null ? '' : t).replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const figur = i => rensa((las().figurer || [])[i]) || FIGURER[i];
+const slump = (n, t) => Array.from({length:n}, () => t[Math.floor(Math.random()*t.length)]).join('');
+// sparar PIN-koden och ger tillbaka en reservkod som bara visas en gång
+function nyPin(pin){ const r = slump(8, 'ABCDEFGHJKLMNPRSTUVXYZ23456789');
+  andra(d => { d.salt = slump(8, 'abcdefghij0123456789'); d.pin = hash(d.salt + pin); d.reserv = hash(d.salt + r); d.fel = 0; d.vanta = 0; }); return r.slice(0,4) + '-' + r.slice(4); }
+// svarar 'ok', 'reserv' (reservkoden användes), 'fel' eller antal sekunder att vänta
+function prova(kod){ const d = las(), nu = Date.now(); if(d.vanta > nu) return Math.ceil((d.vanta - nu)/1000);
+  const k = String(kod).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const svar = !d.pin || hash(d.salt + k) === d.pin ? 'ok' : hash(d.salt + k) === d.reserv ? 'reserv' : 'fel';
+  andra(d => { d.fel = svar === 'fel' ? d.fel + 1 : 0; if(d.fel >= 5){ d.fel = 0; d.vanta = nu + 60000; } }); return svar; }
+const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
+window.VAKT = {figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+if(!id) return;
+
+/* ---------- inne i ett spel ---------- */
+if(!synlig(id)){ document.documentElement.style.visibility = 'hidden'; location.replace(hem); return; }
+let fryst = false, ko = [], ruta = null, lage = '', sist = performance.now(), osparat = 0, sagt = {};
+const raf = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = f => fryst ? (ko.push(f), 0) : raf(f);               // spelet står still bakom rutan
+for(const t of ['keydown','keypress']) addEventListener(t, e => {
+  if(!fryst) return; e.stopImmediatePropagation();
+  if(e.type === 'keydown' && e.key === 'Escape' && lage === 'hem'){ e.preventDefault(); stang(); }
+  if(e.key === 'Tab'){ const a = [...ruta.querySelectorAll('button,input')].filter(x => x.offsetParent), i = a.indexOf(document.activeElement); e.preventDefault(); if(a.length) a[(i + (e.shiftKey ? -1 : 1) + a.length) % a.length].focus(); }
+}, true);
+const spola = () => { if(osparat > 0){ const s = osparat; osparat = 0; lagg(s); } };
+function visa(html, l){
+  if(!fryst) dispatchEvent(new Event('pagehide'));                                  // spelen sparar när de får den här signalen
+  fryst = true; lage = l; dispatchEvent(new Event('blur'));
+  try{ if(document.pointerLockElement) document.exitPointerLock(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  ruta.innerHTML = `<div class="vakt-kort" role="dialog" aria-modal="true">${html}</div>`; ruta.hidden = false;
+  const f = ruta.querySelector('button,input'); if(f) f.focus();
+}
+function stang(){ ruta.hidden = true; ruta.innerHTML = ''; fryst = false; lage = ''; sist = performance.now();
+  if(document.activeElement) document.activeElement.blur(); const k = ko; ko = []; k.forEach(f => raf(f)); }
+const till = s => { ruta.querySelector(s.sel).onclick = s.gor; };
+const gaHem = () => { spola(); location.href = hem; };
+function fragaHem(){ if(fryst) return; spola(); const k = kvar();
+  visa(`<h2>Byta spel?</h2>${tagg.dataset.sparas === 'nej' ? '<p>Det här spelet sparas inte. Då börjar äventyret om nästa gång.</p>' : ''}${k < Infinity ? `<p>Du har ${text(k)} kvar att spela.</p>` : ''}<button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Spela vidare</button>`, 'hem');
+  till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor:stang}); }
+function slut(){ spola();
+  visa(`<h2>Speltiden är slut</h2><p>Bra spelat! ${veckoslut() ? 'Du kan spela igen på måndag.' : 'Du kan spela igen i morgon.'}</p><button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Jag är vuxen</button>
+   <form hidden><label>PIN-kod<input type="password" inputmode="numeric" autocomplete="off" maxlength="9"></label><button class="vakt-ja">Ge 15 minuter till</button><p class="vakt-fel" role="alert"></p></form>`, 'slut');
+  const f = ruta.querySelector('form'), i = f.querySelector('input'), fel = f.querySelector('.vakt-fel');
+  till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor(){ this.hidden = true; f.hidden = false; i.focus(); }});
+  f.onsubmit = e => { e.preventDefault(); const s = prova(i.value); i.value = '';
+    if(s === 'ok' || s === 'reserv'){ geExtra(15); sagt = {}; stang(); } else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }; }
+let lappT; function lapp(t){ const l = document.querySelector('.vakt-lapp'); l.textContent = t; l.hidden = false; clearTimeout(lappT); lappT = setTimeout(() => l.hidden = true, 6000); }
+function tick(){ const nu = performance.now(), dt = Math.min(5, (nu - sist)/1000); sist = nu;
+  if(document.hidden || fryst) return;
+  osparat += dt; if(osparat >= 5) spola();
+  const k = kvar() - osparat; if(k === Infinity) return;
+  if(k <= 0) return slut();
+  for(const m of [1, 5]) if(k <= m*60){ if(!sagt[m]){ sagt = {...sagt, [m]:1, 5:1}; if(k > (m - 1)*60 + 5) lapp(m === 1 ? '1 minut kvar att spela' : `${Math.ceil(k/60)} minuter kvar att spela`); } break; } }
+function start(){
+  const s = document.createElement('style');
+  s.textContent = `.vakt-hem{position:fixed;z-index:2147483000;left:10px;bottom:10px;width:46px;height:46px;min-width:0;min-height:0;padding:0;margin:0;border:3px solid #fff;border-radius:14px;background:#20303f;cursor:pointer;opacity:.75;display:grid;place-items:center;box-shadow:none;transform:none}
+.vakt-hem:hover,.vakt-hem:focus-visible{opacity:1;background:#20303f;outline:3px solid #ffd23f}.vakt-hem svg{width:26px;height:26px;display:block}
+.vakt-ruta{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:16px;background:rgba(18,28,38,.82);overflow:auto;user-select:none}
+.vakt-ruta[hidden],.vakt-lapp[hidden],.vakt-ruta [hidden]{display:none!important}
+.vakt-kort,.vakt-lapp,.vakt-kort *{font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;letter-spacing:0;text-shadow:none;box-sizing:border-box}
+.vakt-kort{width:min(400px,100%);background:#fff;color:#20303f;border-radius:22px;padding:24px;text-align:center;font-size:18px;line-height:1.4}
+.vakt-kort h2{font-size:30px;line-height:1.1;margin:0 0 8px;color:#20303f;font-weight:800}.vakt-kort p{margin:0 0 14px;color:#20303f;font-size:18px}
+.vakt-kort button{display:block;width:100%;min-width:0;min-height:50px;margin:10px 0 0;padding:8px 16px;border:0;border-radius:14px;font-size:19px;font-weight:700;cursor:pointer;color:#20303f;background:#e3e9ee;box-shadow:none;transform:none}
+.vakt-kort .vakt-ja{background:#ffd23f}.vakt-kort button:focus-visible,.vakt-kort input:focus-visible{outline:4px solid #1f7fc4;outline-offset:2px}
+.vakt-kort label{display:block;text-align:left;font-size:17px;margin-top:14px;color:#20303f}.vakt-kort input{display:block;width:100%;min-height:50px;margin-top:4px;padding:6px 14px;border:2px solid #7b8b99;border-radius:14px;font-size:20px;background:#fff;color:#20303f}
+.vakt-kort .vakt-fel{color:#b3261e;min-height:1.4em;margin:10px 0 0}
+.vakt-lapp{position:fixed;z-index:2147483000;left:50%;top:14px;transform:translateX(-50%);background:#ffd23f;color:#20303f;border-radius:14px;padding:8px 20px;font-size:19px;font-weight:700;pointer-events:none;white-space:nowrap}`;
+  document.head.append(s);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'vakt-hem'; b.title = 'Alla spel'; b.setAttribute('aria-label', 'Alla spel');
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3 2.5 11.2H5V21h5v-6h4v6h5v-9.8h2.5z"/></svg>';
+  b.tabIndex = -1; b.onclick = e => { e.stopPropagation(); b.blur(); fragaHem(); };
+  for(const t of ['mousedown','pointerdown','touchstart']) b.addEventListener(t, e => e.stopPropagation(), {passive:true});
+  ruta = document.createElement('div'); ruta.className = 'vakt-ruta'; ruta.hidden = true;
+  for(const t of ['mousedown','mouseup','click','pointerdown','pointerup','touchstart','touchend','wheel']) ruta.addEventListener(t, e => e.stopPropagation(), {passive:true});
+  const l = document.createElement('div'); l.className = 'vakt-lapp'; l.setAttribute('role','status'); l.hidden = true;
+  document.body.append(b, l, ruta);
+  if(kvar() <= 0) slut();
+  setInterval(tick, 1000);
+}
+addEventListener('pagehide', spola); document.addEventListener('visibilitychange', () => { if(document.hidden) spola(); else sist = performance.now(); });
+// om föräldern döljer spelet eller ger mer tid i en annan flik
+addEventListener('storage', e => { if(e.key !== NYCKEL) return; if(!synlig(id)) gaHem(); else if(lage === 'slut' && kvar() > 0) stang(); });
+addEventListener('pageshow', e => { if(e.persisted && !synlig(id)) location.replace(hem); });
+if(document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
+})();

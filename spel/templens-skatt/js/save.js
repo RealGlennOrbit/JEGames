@@ -41,7 +41,12 @@ function deleteHero(id) {
 
 // ---------- Sparade spel ----------
 let saveCache = null;   // läses bara en gång, så startskärmen inte läser om allt varje bildruta
-const allSaves = () => saveCache || (saveCache = readLS(SAVE_KEY, {}));
+const allSaves = () => saveCache || (saveCache = flyttaGamla(readLS(SAVE_KEY, {})));
+// Förr sparades tvillingarnas spel under deras namn. Nu har de fasta id:n, så att man kan byta namn.
+function flyttaGamla(s) {
+  for (const h of HEROES) if (s[h.name] && !s[h.id]) { s[h.id] = Object.assign({}, s[h.name], { hero: h.id }); delete s[h.name]; writeLS(SAVE_KEY, s); }
+  return s;
+}
 function deleteSave(id) { const s = allSaves(); delete s[id]; writeLS(SAVE_KEY, s); }
 // Ett annat fönster med spelet kan ha sparat: läs om då
 addEventListener('storage', e => { if (e.key === SAVE_KEY) saveCache = null; });

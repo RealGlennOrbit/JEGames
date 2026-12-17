@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<script src="../../vakt.js" data-spel="portalspelet"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portalspelet</title>
+<meta name="claude:search" content="Ett 3D-äventyrsspel för barn 7–10 år med fem klossvärldar: jul, trollkarlsskola, superhjältestad, rymd och dinosaurier. Man klär sin ninja, hugger loss portalklossar, möter zombier, drakar, robotar, tefat och dinosaurier, svarar på julfrågor, flyger med raketstövlar, bygger portaler och kör racerbil mot zombiebilar för att rädda en prinsessa. Flera spelare med egna namn, tre svårighetsnivåer, portalpussel efter ritning och automatisk sparning. Action adventure, barnspel.">
+<style>@font-face{font-family:'Baloo 2';src:url(../../typsnitt/baloo2.woff2) format('woff2');font-weight:400 800;font-display:swap}</style>
+<style>
+:root{color-scheme:light;--ink:#2a1a4a;--hot:#ff5a3c;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(#4fb6e0,#cdeefa);color:var(--ink);font:600 18px/1.35 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:14px;background:#eeebf7;padding:6px 16px;cursor:pointer}
+button:hover{filter:brightness(1.05)}
+button:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0}#vin{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 62%,#1a0f3a40)}#view canvas{display:block;width:100%;height:100%}
+.card{background:#ffffffee;border-radius:26px;box-shadow:0 18px 60px #1a0f3a66}
+h1,h2{margin:0;line-height:1.05;font-weight:800}p{margin:8px 0}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="vin"></div>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#top{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#top>div{background:#1d1238cc;color:#fff;border-radius:14px;padding:9px 16px}#top button{background:#1d1238cc;color:#fff}
+#goal{flex:0 1 auto}#top .sp{flex:1;visibility:hidden;padding:0}
+#fuel i,#sup i{display:block;width:110px;height:9px;background:#ffffff40;border-radius:6px;overflow:hidden}
+#fuel b,#sup b{display:block;height:100%;background:var(--hot)}#sup b{background:var(--sun)}
+#hud.lopp #msg{top:82px}#rh{display:flex;flex-wrap:wrap;gap:4px 20px}#rh span>b{font-size:24px;line-height:1}#rh i{display:block;width:90px;height:9px;background:#ffffff40;border-radius:6px;overflow:hidden}#rh i b{display:block;height:100%;background:var(--sun)}#rKv{background:#58d8ff!important}
+#msg{position:absolute;left:50%;top:104px;transform:translateX(-50%);max-width:min(92vw,560px);background:#1d1238e0;color:#fff;border-radius:18px;padding:10px 22px;text-align:center;font-size:20px;transition:opacity .25s}
+#use{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--sun);font-size:21px;box-shadow:0 6px 20px #1a0f3a55}
+#wep{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px}
+#wep button{background:#1d1238cc;color:#fff}#wep button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+@media(min-width:900px){#msg{top:12px;max-width:min(48vw,520px)}}
+#touch{display:none}
+@media(pointer:coarse){#touch{display:block}#use{bottom:210px}
+#stick{position:absolute;left:18px;bottom:74px;width:124px;height:124px;border-radius:50%;background:#ffffff70;pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:37px;top:37px;width:44px;height:44px;border-radius:50%;background:var(--ink)}
+#touch button{position:absolute;right:18px;width:84px;height:62px;touch-action:none}#tHit{bottom:74px;background:var(--hot)}#tFly{bottom:144px}
+#wep button{padding:4px 9px;font-size:16px}}
+</style>
+<div id="hud" hidden>
+ <div id="top"><div id="goal"></div><div id="rh" hidden><span>Tid <b id="rTid"></b></span><span>Plats <b id="rPl"></b> av 5</span><span>Turbo <i><b id="rTu"></b></i></span><span>Banan <i><b id="rKv"></b></i></span></div><div id="fuel" hidden>Raket <i><b></b></i></div><div id="sup" hidden>Superkraft <i><b></b></i></div><div class="sp"></div><button id="snd" aria-pressed="true">Ljud på</button><button id="pause">Paus</button></div>
+ <div id="msg" role="status" style="opacity:0"></div>
+ <button id="use" hidden></button>
+ <div id="wep"></div>
+ <div id="touch"><div id="stick"><i></i></div><button id="tFly">Hopp</button><button id="tHit">Slå</button></div>
+</div>
+<style>
+#menu{position:fixed;right:max(14px,3vw);top:50%;transform:translateY(-50%);width:min(520px,56vw);max-height:96vh;overflow:auto;padding:20px 24px}
+#worlds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#worlds button{min-height:52px;padding:7px 14px;text-align:left;line-height:1.1;color:#fff;background:linear-gradient(140deg,#1a0f3a70,#1a0f3a30),linear-gradient(140deg,var(--a),var(--b));text-shadow:0 1px 3px #1a0f3a}
+
+#worlds button[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--hot)}
+#worlds button:last-child:nth-child(odd){grid-column:span 2}
+#worlds b,#worlds span{display:block;font-size:16px;overflow-wrap:anywhere}#worlds span{font-size:14px;margin-top:2px}
+#dress{display:flex;flex-wrap:wrap;gap:0 24px}
+#menu h1{font-size:clamp(30px,4vw,44px)}#menu h2{font-size:18px;margin:10px 0 5px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#dress button[aria-pressed=true]{background:var(--sun)}
+#dress .sw{width:38px;min-height:38px;box-shadow:inset 0 0 0 1px #2a1a4a40;padding:0;border-radius:50%}#dress .sw,#dress .sw[aria-pressed=true]{background:var(--c)}#dress .sw[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--hot)}
+.go{background:var(--hot);color:var(--ink);font-size:24px;padding:6px 26px;margin-top:14px}
+@media(max-width:700px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;transform:none;max-height:64vh;padding:14px 16px}#worlds b{font-size:14px}}
+</style>
+<main id="menu" class="card" hidden>
+ <div class="topp"><h1 id="hej"></h1><button id="byt">Byt spelare</button></div>
+ <p>Klara alla fem världarna och hitta en del av superportalen i varje. Sedan kan du rädda prinsessan!</p>
+ <div id="worlds" role="group" aria-label="Välj värld"></div>
+ <div class="nv"><div class="row" id="nivaer" role="group" aria-label="Svårighetsnivå"></div><p id="nivaT"></p></div>
+ <div id="dress"></div>
+ <div class="row"><button class="go" id="start">Spela!</button><button id="again" style="margin-top:14px" hidden>Börja om världen</button><button id="gfx" style="margin-top:14px"></button><div id="kodrad" style="margin-top:14px"><button id="kodB">Hemlig kod</button><form id="kodF" class="row" hidden><input id="kodI" aria-label="Hemlig kod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" style="width:130px;margin:0"><button>OK</button></form><span id="kodT" role="status" style="font-size:15px"></span></div></div>
+</main>
+<style>
+.topp{display:flex;align-items:center;gap:12px;justify-content:space-between}.nv p{font-size:15px;margin:5px 0 0;line-height:1.25}.nv{margin-top:10px}
+#nivaer button[aria-pressed=true],#nyN button[aria-pressed=true]{background:var(--sun)}
+#vem{position:fixed;inset:0;display:grid;place-items:center;padding:12px;overflow:auto}#vem .card{width:min(560px,100%);padding:20px 24px;max-height:96vh;overflow:auto}
+#plista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}#plista button{display:grid;grid-template-columns:38px 1fr;column-gap:12px;text-align:left;padding:10px 14px;line-height:1.2}#plista i{grid-row:span 2;width:38px;height:38px;border-radius:12px;align-self:center}#plista b{font-size:20px;overflow-wrap:anywhere}#plista span{font-size:15px}
+details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800}summary::before{content:'+';width:24px}details[open]>summary::before{content:'–'}
+input,textarea{font:inherit;width:100%;min-height:46px;border:2px solid #b9b0d6;border-radius:12px;padding:6px 14px;color:inherit;background:#fff}textarea{height:74px;font-size:16px;user-select:text;-webkit-user-select:text}input{margin:4px 0 12px;user-select:text;-webkit-user-select:text}
+#hantera .row{align-items:center;margin-bottom:8px}#hantera b{flex:1 1 100px}#vemI{color:#b32a12;min-height:1.4em}
+</style>
+<section id="vem"><div class="card"><h1>Portalspelet</h1><p id="vemT"></p><div id="plista"></div>
+ <details id="ny"><summary>Ny spelare</summary><form id="nyF"><label>Namn<input id="namn" maxlength="14" autocomplete="off"></label><div class="row" id="nyN" role="group" aria-label="Svårighetsnivå"></div><p id="nyT"></p><button class="go" style="margin-top:4px">Skapa spelare</button></form></details>
+ <details id="flytt"><summary>Flytta eller ta bort spelare</summary><p>Spelet sparas i den här webbläsaren. Med en sparkod kan ni flytta en spelare till en annan dator.</p><div id="hantera"></div><label>Sparkod<textarea id="kod" spellcheck="false"></textarea></label><button type="button" id="hamta" style="margin-top:8px">Hämta spelare från kod</button></details>
+ <p id="vemI" role="status"></p></div></section>
+<style>
+#rit{position:fixed;inset:0;display:grid;place-items:center;background:#1a0f3a99;padding:10px;overflow:auto}#rit .card{width:min(800px,100%);padding:16px 22px}#rit h2{font-size:clamp(21px,3.4vw,28px)}
+#bada{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:8px}#bada h3{margin:0 0 5px;font-size:17px}
+#plan,#yta{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;border-radius:14px;padding:8px}#plan{background:#2458a8 repeating-linear-gradient(#ffffff1c 0 1px,transparent 1px 18px)}#plan.dold{background:#2458a8}#yta{background:#e3def2}
+#plan div{aspect-ratio:1;border:1px dashed #ffffff55;border-radius:7px}#plan.dold div{border-color:transparent}
+#yta button{aspect-ratio:1;min-height:0;padding:0;border-radius:7px;background:#fff}#yta .plats{box-shadow:inset 0 0 0 3px #a99ad8}#yta .fel{box-shadow:0 0 0 4px var(--hot)}#yta button:focus-visible{outline-offset:1px}
+#rit i{display:grid;place-items:center;width:100%;height:100%;border-radius:7px;color:#fff;font-style:normal;font-size:clamp(17px,3.2vw,27px);line-height:1}.ka{background:#7a4ff0}.kb{background:#128a7e}.kc{background:#d63c84}
+#val{margin:12px 0}#val button{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px}#val i{width:38px;height:38px}#val button[aria-pressed=true]{background:var(--sun)}#rit .res{min-height:1.4em;margin:8px 0 0}#prova{background:var(--hot)}
+@media(max-width:560px){#bada{gap:10px}#rit .card{padding:12px}#val button{padding-right:8px;gap:5px;font-size:15px}#plan,#yta{padding:5px;gap:2px}}
+</style>
+<div id="rit" role="dialog" aria-modal="true" aria-label="Bygg portalen" hidden><div class="card"><h2></h2><div id="bada"><div><h3>Ritning</h3><div id="plan"></div></div><div><h3>Ditt bygge</h3><div id="yta"></div></div></div><div class="row" id="val" role="group" aria-label="Välj kloss"></div><div class="row"><button id="prova">Prova portalen</button><button id="titta">Titta igen</button><button id="rensa">Töm</button><button id="ritut">Tillbaka</button></div><p class="res" role="status"></p></div></div>
+<style>
+#ask{position:fixed;inset:0;display:grid;place-items:center;background:#2a1a4a99;padding:14px;overflow:auto}
+#ask.ljus{background:none;place-items:end center}
+#ask .card{width:min(560px,100%);padding:20px 24px}
+#ask h2{font-size:clamp(23px,4vw,30px)}#ask .intro{color:#b32a12;margin:0 0 6px}
+#opts{display:grid;gap:10px;margin-top:16px}#opts button{font-size:21px;text-align:left;padding:8px 16px}
+#opts .ok{background:#8ee06a}#opts .no{background:#ffc2b8}
+#ask table{border-collapse:collapse}#ask td{padding:3px 14px 3px 0}
+</style>
+<div id="ask" role="dialog" aria-modal="true" hidden><div class="card"><p class="intro"></p><h2></h2><div id="opts"></div><p class="res" role="status"></p></div></div>
+<script src="three.min.js"></script>
+<script src="soft.js"></script>
+<script src="fragor.js"></script>
+<script src="figurer.js"></script>
+<script src="varldar.js"></script>
+<script src="ritning.js"></script>
+<script src="spelare.js"></script>
+<script src="race.js"></script>
+<script src="spel.js"></script>
+</body>
+</html>

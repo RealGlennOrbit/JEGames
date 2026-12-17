@@ -93,7 +93,7 @@ function openBag() {
   });
   choice.sel = list.indexOf(P.weapon);
 }
-const genitive = n => /[sxz]$/i.test(n) ? n : n + 's';   // Johns, Edvins, men Hans
+const genitive = n => /[sxz]$/i.test(n) ? n : n + 's';   // Annas, Olles, men Hans
 // Paus: spelet sparas, och nästa spelare kan ta över
 function openPause() {
   saveGame();
@@ -129,7 +129,7 @@ function newGame() {
   changeMap('by', START[0], START[1]);
   const other = HEROES.find(h => h !== hero).name;
   say([
-    hero.custom ? `Byäldsten: Hej ${hero.name}! Tvillingarna John och Edvin är ute och letar. Lyssna nu!`
+    hero.custom ? `Byäldsten: Hej ${hero.name}! Tvillingarna ${HEROES[0].name} och ${HEROES[1].name} är ute och letar. Lyssna nu!`
                 : `Byäldsten: Hej ${hero.name}! Din bror ${other} är ute och letar. Lyssna nu!`,
     'Byäldsten: Byns stora skatt är borta! Någon har tagit den.',
     'Byäldsten: Leta efter ledtrådar i templen. Det första templet ligger här i byn.',

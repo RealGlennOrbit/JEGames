@@ -2,25 +2,140 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Tvillingarna och Templens Skatt</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="css/style.css">
+<title>JEGames</title>
+<meta name="claude:search" content="En spelportal för barn där varje spel är en dörr att öppna: klossvärldar, ett biblioteksäventyr, ett tempeläventyr, ett mattespel och ett karatespel. Föräldrar väljer bakom en PIN-kod vilka spel som visas och hur länge man får spela per dag eller vecka. Gul himmel, blockiga moln och grönt gräs. Spelsamling, arkad, startsida för spel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'Baloo 2';src:url(typsnitt/baloo2.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--himmel:#ffd23f;--ink:#20303f;--jord:#6b4630;--sten:#20303f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{height:100%;background:var(--jord)}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--himmel);color:var(--ink);font:500 17px/1.4 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:800;line-height:1.05}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;min-height:46px;border:0;border-radius:14px;padding:6px 18px;font-weight:700}
+:focus-visible{outline:4px solid #1f5fd0;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-<canvas id="c" width="640" height="480"></canvas>
-<!-- Vanliga skript (inte moduler) så att spelet fungerar både på GitHub Pages
-     och när man bara dubbelklickar på index.html. Ordningen spelar roll. -->
-<script src="js/core.js"></script>
-<script src="js/input.js"></script>
-<script src="js/data.js"></script>
-<script src="js/world.js"></script>
-<script src="js/state.js"></script>
-<script src="js/game.js"></script>
-<script src="js/save.js"></script>
-<script src="js/menu.js"></script>
-<script src="js/draw-tiles.js"></script>
-<script src="js/draw-sprites.js"></script>
-<script src="js/draw-ui.js"></script>
-<script src="js/main.js"></script>
+<style>
+header{position:relative;padding:22px 20px 6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;width:min(1240px,100%);margin:0 auto}
+h1{font-size:clamp(44px,9vw,104px)}header p{font-size:clamp(20px,2.2vw,26px)}
+#tid{background:var(--ink);color:#fff;border-radius:14px;padding:8px 18px;font-size:19px;font-weight:700}
+/* blockmoln: en ruta med skuggkopior */
+.moln{position:absolute;width:34px;height:34px;background:#fff;box-shadow:34px 0 #fff,68px 0 #fff,102px 0 #fff,34px -34px #fff,68px -34px #fff;pointer-events:none}
+.m1{left:44%;top:60px}.m2{left:70%;top:96px;scale:.7}
+@media(max-width:760px){.moln{display:none}}
+</style>
+<header><span class="moln m1"></span><span class="moln m2"></span><div><h1>JEGames</h1><p id="hej">Vilken dörr vill du öppna?</p></div><div id="tid" role="status" hidden></div></header>
+<style>
+main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-top:26px}
+#dorrar{list-style:none;margin:0 auto;padding:0 16px;width:min(1240px,100%);display:flex;flex-wrap:wrap;justify-content:center;gap:0}
+#dorrar li{flex:0 1 33.33%;min-width:250px;max-width:350px;display:flex}
+#dorrar a{flex:1;display:flex;flex-direction:column;color:inherit;text-decoration:none;text-align:center}
+.dorr{margin:0 16px;padding:14px 14px 0;background:var(--sten);border-radius:999px 999px 0 0;border-bottom:12px solid #5fc04f;transition:transform .18s}
+.dorr span{display:block;aspect-ratio:4/5;border-radius:999px 999px 0 0;border:7px solid var(--f);border-bottom:0;background:var(--f) center/cover;transition:filter .18s}
+.skylt{flex:1;color:#fff;padding:14px 16px 26px}
+.skylt b{display:block;font-size:24px;line-height:1.1;font-weight:800}.skylt i{display:block;font-style:normal;margin-top:4px;font-size:16px;line-height:1.3}
+a:hover .dorr,a:focus-visible .dorr{transform:translateY(-8px)}a:hover .dorr span{filter:brightness(1.08)}
+#dorrar a:focus-visible{outline-offset:-4px}
+.stangd .dorr span{filter:grayscale(1) brightness(.45)}.stangd a{cursor:not-allowed}.stangd a:hover .dorr{transform:none}
+.mark{background:linear-gradient(#5fc04f 12px,#23662b 12px)}
+#tomt{width:min(620px,calc(100% - 32px));margin:0 auto 40px;background:#fff;border-radius:22px;padding:24px;font-size:20px;text-align:center}
+@media(max-width:560px){#dorrar{padding:0 4px}#dorrar li{flex-basis:50%;min-width:150px}.dorr{margin:0 7px;padding:9px 9px 0}.dorr span{border-width:5px}.skylt{padding:10px 8px 20px}.skylt b{font-size:18px;overflow-wrap:anywhere;hyphens:manual}.skylt i{font-size:14.5px}}
+footer{background:var(--jord);color:#fff;padding:16px 20px 20px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;text-align:center}
+footer button{background:#fff;color:var(--ink)}
+</style>
+<main><p id="tomt" hidden></p><div class="mark"><ul id="dorrar"></ul></div></main>
+<footer><button id="vuxen" type="button">För föräldrar</button><noscript>Portalen behöver JavaScript.</noscript></footer>
+<style>
+dialog{border:0;padding:0;border-radius:24px;width:min(680px,calc(100% - 20px));max-height:calc(100dvh - 20px);color:var(--ink);background:#fff;overflow:auto}
+dialog::backdrop{background:#20303fcc}
+.kort{padding:22px 24px 24px}.kort h2{font-size:32px}.kort h3{font-size:23px;margin:26px 0 6px}
+.topp{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kort p{max-width:62ch}.kort button{background:#e3e9ee}.kort button.ja{background:var(--himmel)}
+.kort label.f{display:block;margin-top:12px}.kort input:not([type=checkbox]),.kort select{display:block;width:100%;min-height:48px;margin-top:4px;border:2px solid #7b8b99;border-radius:14px;padding:6px 14px;background:#fff;font-size:18px}
+.fel{color:#b3261e;min-height:1.5em;margin-top:8px!important;font-weight:700}
+.rad{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:9px 0;border-bottom:2px solid #e3e9ee;cursor:pointer}.rad.utan{grid-template-columns:1fr auto}
+.rad img{width:56px;height:56px;object-fit:cover;border-radius:12px;display:block}.rad b{display:block;font-size:19px;line-height:1.15}.rad small{font-size:15px;line-height:1.3;display:block}
+.rad input{appearance:none;-webkit-appearance:none;width:60px;height:34px;border-radius:17px;background:#7b8b99;margin:0;position:relative;cursor:pointer;transition:background .15s}
+.rad input::after{content:'';position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.rad input:checked{background:#23802d}.rad input:checked::after{transform:translateX(26px)}
+.tva{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.knappar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#anv{margin-top:12px;font-weight:700}
+.reserv{font-size:36px;font-weight:800;letter-spacing:2px;background:var(--himmel);border-radius:14px;text-align:center;padding:10px;margin:14px 0!important;user-select:all}
+.kort small{font-size:15px}
+@media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
+</style>
+<dialog id="ruta" aria-labelledby="rubrik"><div class="kort" id="kort"></div></dialog>
+<script src="vakt.js"></script>
+<script src="spel.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), V = window.VAKT, ruta = $('#ruta'), kort = $('#kort');
+const el = (t, p = {}, ...b) => { const e = Object.assign(document.createElement(t), p); e.append(...b); return e; };
+
+
+function rita(){
+  const k = V.kvar(), slut = k <= 0, lista = SPEL.filter(s => V.synlig(s.id));
+  $('#dorrar').replaceChildren(...lista.map(s => {
+    const bild = el('span'); bild.style.backgroundImage = `url("${s.bild}")`;
+    const dorr = el('div', {className:'dorr'}, bild); dorr.style.setProperty('--f', s.farg);
+    const a = el('a', {}, dorr, el('div', {className:'skylt'}, el('b', {textContent:s.namn}), el('i', {textContent:s.text})));
+    if(slut){ a.setAttribute('role', 'link'); a.setAttribute('aria-disabled', 'true'); } else a.href = `spel/${s.id}/index.html`;
+    return el('li', {className:slut ? 'stangd' : ''}, a); }));
+  $('#tomt').hidden = !!lista.length; $('#tomt').textContent = 'Inga spel är framme just nu. Fråga en vuxen!';
+  $('#hej').textContent = slut ? `Speltiden är slut. Välkommen tillbaka ${V.veckoslut() ? 'på måndag' : 'i morgon'}!` : 'Vilken dörr vill du öppna?';
+  $('#tid').hidden = k === Infinity || slut; $('#tid').textContent = `${V.text(k)} kvar att spela`;
+}
+
+/* ---------- föräldraläget ---------- */
+const visa = (...b) => { kort.replaceChildren(...b); if(!ruta.open) ruta.showModal(); ruta.scrollTop = 0; };
+const topp = t => el('div', {className:'topp'}, el('h2', {id:'rubrik', textContent:t}), el('button', {type:'button', textContent:'Stäng', onclick:() => ruta.close()}));
+const pinfalt = (id, t) => el('label', {className:'f'}, t, el('input', {id, type:'password', inputMode:'numeric', maxLength:9, autocomplete:'off'}));
+
+function valjPin(titel, text, sedan){
+  const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, el('p', {textContent:text}), pinfalt('p1', 'PIN-kod, 4 till 8 siffror'), pinfalt('p2', 'Samma PIN-kod igen'), fel, el('button', {className:'ja', textContent:'Spara PIN-koden'}));
+  f.onsubmit = e => { e.preventDefault(); const a = $('#p1').value, b = $('#p2').value;
+    if(!/^\d{4,8}$/.test(a)) return fel.textContent = 'PIN-koden ska vara 4 till 8 siffror.';
+    if(a !== b) return fel.textContent = 'PIN-koderna är inte lika.';
+    const r = V.nyPin(a);
+    if(!V.sparar) return fel.textContent = 'Webbläsaren tillåter inte att portalen sparar. Prova utan privat läge.';
+    visa(topp('Skriv upp reservkoden'), el('p', {textContent:'Om du glömmer PIN-koden kan du öppna föräldraläget med reservkoden. Den visas bara nu.'}), el('p', {className:'reserv', textContent:r}), el('button', {className:'ja', type:'button', textContent:'Jag har skrivit upp den', onclick:sedan})); };
+  visa(topp(titel), f); $('#p1').focus();
+}
+function fragaPin(){
+  const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, pinfalt('p0', 'PIN-kod'), fel, el('button', {className:'ja', textContent:'Öppna'}), el('p', {style:'margin-top:14px'}, el('small', {textContent:'Har du glömt PIN-koden? Skriv reservkoden i stället.'})));
+  f.onsubmit = e => { e.preventDefault(); const s = V.prova($('#p0').value); $('#p0').value = '';
+    if(s === 'ok') installningar();
+    else if(s === 'reserv') valjPin('Välj en ny PIN-kod', 'Reservkoden stämde. Den gamla PIN-koden och den gamla reservkoden slutar gälla när du sparar.', installningar);
+    else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; };
+  visa(topp('För föräldrar'), f); $('#p0').focus();
+}
+const vaxel = (id, pa, gor) => el('input', {type:'checkbox', role:'switch', id, checked:pa, onchange(){ gor(this.checked); rita(); }});
+function installningar(){
+  const d = V.las();
+  const spel = SPEL.map(s => el('label', {className:'rad'}, el('img', {src:s.bild, alt:''}), el('span', {}, el('b', {textContent:s.namn}), el('small', {textContent:s.text})),
+    vaxel('v-' + s.id, V.synlig(s.id), p => V.andra(d => { d.val[s.id] = p; }))));
+  const nya = el('label', {className:'rad utan'}, el('span', {}, el('b', {textContent:'Visa nya spel direkt'}), el('small', {textContent:'Annars är nya spel dolda tills du slår på dem.'})),
+    vaxel('v-nya', d.nya !== false, p => V.andra(d => { for(const s of SPEL) if(!(s.id in d.val)) d.val[s.id] = d.nya !== false; d.nya = p; })));
+  const valj = (id, t, nyckel, tider) => { const s = el('select', {id, onchange(){ V.andra(d => { d[nyckel] = +this.value; }); anv(); rita(); }}, el('option', {value:0, textContent:'Ingen gräns'}), ...tider.map(m => el('option', {value:m, textContent:V.text(m*60)}))); s.value = d[nyckel]; return el('label', {className:'f'}, t, s); };
+  const a = el('p', {id:'anv'}), anv = () => { const k = V.kvar(); a.textContent = `Spelat i dag: ${V.text(V.anvantIdag())}. Den här veckan: ${V.text(V.anvantVecka())}.${k < Infinity ? ` Kvar nu: ${V.text(k)}.` : ''}`; extra.hidden = k === Infinity; };
+  const extra = el('button', {type:'button', textContent:'Ge 15 minuter extra', onclick(){ V.geExtra(15); anv(); rita(); }});
+  const noll = el('button', {type:'button', textContent:'Nollställ spelad tid', onclick(){ V.andra(d => { d.anvant = {}; d.extra = {}; }); anv(); rita(); }});
+  const tid = el('div', {className:'tva'}, valj('perDag', 'Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('perVecka', 'Högst per vecka, måndag till söndag', 'perVecka', [60,120,180,300,420,600,840]));
+  const namn = (i, t) => el('label', {className:'f'}, t, el('input', {id:'namn' + i, maxLength:12, autocomplete:'off', value:V.rensa((d.figurer || [])[i]), placeholder:V.FIGURER[i], oninput(){ const v = V.rensa(this.value); V.andra(d => { d.figurer = [0, 1].map(n => n === i ? v : V.rensa((d.figurer || [])[n])); }); }}));
+  visa(topp('För föräldrar'), el('h3', {textContent:'Spel som visas'}), ...spel, nya,
+    el('h3', {textContent:'Speltid'}), el('p', {textContent:'Tiden gäller alla spel tillsammans, oavsett vem som spelar på den här datorn.'}), tid, a, el('div', {className:'knappar'}, extra, noll),
+    el('h3', {textContent:'Tvillingarnas namn'}), el('p', {textContent:'Namnen visas i Tvillingarna och Templens skatt, Biblioteksäventyret och Underverkens gåtor. De sparas bara i den här webbläsaren.'}), el('div', {className:'tva'}, namn(0, 'Röd keps'), namn(1, 'Gul keps')),
+    el('h3', {textContent:'PIN-kod'}), el('button', {type:'button', textContent:'Byt PIN-kod', onclick:() => valjPin('Byt PIN-kod', 'Du får också en ny reservkod.', installningar)}),
+    el('p', {style:'margin-top:22px'}, el('small', {textContent:'Allt sparas direkt, bara i den här webbläsaren. PIN-koden är en barnspärr: den som rensar webbläsarens data tar bort den, och då försvinner även sparade spel.'})));
+  anv();
+}
+$('#vuxen').onclick = () => V.las().pin ? fragaPin() : valjPin('För föräldrar', 'Välj vilka spel som ska visas och hur länge man får spela. Börja med en PIN-kod som barnen inte kan.', installningar);
+ruta.addEventListener('close', () => { kort.replaceChildren(); rita(); });
+addEventListener('storage', rita); addEventListener('pageshow', rita); document.addEventListener('visibilitychange', () => document.hidden || rita());
+rita();
+}
+</script>
 </body>
 </html>
