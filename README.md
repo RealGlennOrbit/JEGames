@@ -17,6 +17,9 @@ Allt är vanliga webbfiler. Mappen går lika bra att lägga på ett webbhotell.
 
 Raden ger spelet husknappen, speltiden och kontrollen av föräldrarnas val.
 
+## Spel som inte visas i portalen
+Ta bort spelets rad i `spel.js` och skriv `data-olistad="ja"` på raden med `vakt.js`. Spelet öppnas då bara med sin adress. Kubvärlden är ett sådant: `https://jegames.bikupan.it/spel/kubvarlden/`.
+
 ## Filerna
 | Fil | Innehåll |
 |---|---|

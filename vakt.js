@@ -49,7 +49,8 @@ window.VAKT = {figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anva
 if(!id) return;
 
 /* ---------- inne i ett spel ---------- */
-if(!synlig(id)){ document.documentElement.style.visibility = 'hidden'; location.replace(hem); return; }
+const tillaten = () => tagg.dataset.olistad === 'ja' || synlig(id);   // olistade spel nås bara med direktlänk och kan inte döljas
+if(!tillaten()){ document.documentElement.style.visibility = 'hidden'; location.replace(hem); return; }
 let fryst = false, ko = [], ruta = null, lage = '', sist = performance.now(), osparat = 0, sagt = {};
 const raf = window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame = f => fryst ? (ko.push(f), 0) : raf(f);               // spelet står still bakom rutan
@@ -115,7 +116,7 @@ function start(){
 }
 addEventListener('pagehide', spola); document.addEventListener('visibilitychange', () => { if(document.hidden) spola(); else sist = performance.now(); });
 // om föräldern döljer spelet eller ger mer tid i en annan flik
-addEventListener('storage', e => { if(e.key !== NYCKEL) return; if(!synlig(id)) gaHem(); else if(lage === 'slut' && kvar() > 0) stang(); });
-addEventListener('pageshow', e => { if(e.persisted && !synlig(id)) location.replace(hem); });
+addEventListener('storage', e => { if(e.key !== NYCKEL) return; if(!tillaten()) gaHem(); else if(lage === 'slut' && kvar() > 0) stang(); });
+addEventListener('pageshow', e => { if(e.persisted && !tillaten()) location.replace(hem); });
 if(document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();
