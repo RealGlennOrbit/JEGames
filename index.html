@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>JEGames</title>
-<meta name="claude:search" content="En spelportal för barn där varje spel är en dörr att öppna: klossvärldar, ett biblioteksäventyr, ett tempeläventyr, ett mattespel och ett karatespel. Föräldrar väljer bakom en PIN-kod vilka spel som visas och hur länge man får spela per dag eller vecka. Gul himmel, blockiga moln och grönt gräs. Spelsamling, arkad, startsida för spel.">
+<meta name="claude:search" content="En spelportal för barn där varje spel är en dörr att öppna: klossvärldar, ett biblioteksäventyr, ett tempeläventyr, ett karatespel och en egen avdelning med skolspel. Föräldrar väljer bakom en PIN-kod vilka spel som visas och hur länge man får spela per dag eller vecka. Gul himmel, blockiga moln och grönt gräs. Spelsamling, arkad, startsida för spel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:'Baloo 2';src:url(typsnitt/baloo2.woff2) format('woff2');font-weight:400 800;font-display:swap}
@@ -30,23 +30,24 @@ h1{font-size:clamp(44px,9vw,104px)}header p{font-size:clamp(20px,2.2vw,26px)}
 <header><span class="moln m1"></span><span class="moln m2"></span><div><h1>JEGames</h1><p id="hej">Vilken dörr vill du öppna?</p></div><div id="tid" role="status" hidden></div></header>
 <style>
 main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-top:26px}
-#dorrar{list-style:none;margin:0 auto;padding:0 16px;width:min(1240px,100%);display:flex;flex-wrap:wrap;justify-content:center;gap:0}
-#dorrar li{flex:0 1 33.33%;min-width:250px;max-width:350px;display:flex}
-#dorrar a{flex:1;display:flex;flex-direction:column;color:inherit;text-decoration:none;text-align:center}
+.dorrar{list-style:none;margin:0 auto;padding:0 16px;width:min(1240px,100%);display:flex;flex-wrap:wrap;justify-content:center;gap:0}
+.dorrar li{flex:0 1 33.33%;min-width:250px;max-width:350px;display:flex}
+.dorrar a{flex:1;display:flex;flex-direction:column;color:inherit;text-decoration:none;text-align:center}
 .dorr{margin:0 16px;padding:14px 14px 0;background:var(--sten);border-radius:999px 999px 0 0;border-bottom:12px solid #5fc04f;transition:transform .18s}
 .dorr span{display:block;aspect-ratio:4/5;border-radius:999px 999px 0 0;border:7px solid var(--f);border-bottom:0;background:var(--f) center/cover;transition:filter .18s}
 .skylt{flex:1;color:#fff;padding:14px 16px 26px}
 .skylt b{display:block;font-size:24px;line-height:1.1;font-weight:800}.skylt i{display:block;font-style:normal;margin-top:4px;font-size:16px;line-height:1.3}
 a:hover .dorr,a:focus-visible .dorr{transform:translateY(-8px)}a:hover .dorr span{filter:brightness(1.08)}
-#dorrar a:focus-visible{outline-offset:-4px}
+.dorrar a:focus-visible{outline-offset:-4px}
 .stangd .dorr span{filter:grayscale(1) brightness(.45)}.stangd a{cursor:not-allowed}.stangd a:hover .dorr{transform:none}
 .mark{background:linear-gradient(#5fc04f 12px,#23662b 12px)}
+#skola{background:linear-gradient(#e0b27a 12px,#1f4e79 12px);color:#fff;padding-top:34px}#skola h2{font-size:clamp(32px,4.4vw,52px);text-align:center;margin:0 16px 20px}#skola .dorr{border-bottom-color:#e0b27a}
 #tomt{width:min(620px,calc(100% - 32px));margin:0 auto 40px;background:#fff;border-radius:22px;padding:24px;font-size:20px;text-align:center}
-@media(max-width:560px){#dorrar{padding:0 4px}#dorrar li{flex-basis:50%;min-width:150px}.dorr{margin:0 7px;padding:9px 9px 0}.dorr span{border-width:5px}.skylt{padding:10px 8px 20px}.skylt b{font-size:18px;overflow-wrap:anywhere;hyphens:manual}.skylt i{font-size:14.5px}}
+@media(max-width:560px){.dorrar{padding:0 4px}.dorrar li{flex-basis:50%;min-width:150px}.dorr{margin:0 7px;padding:9px 9px 0}.dorr span{border-width:5px}.skylt{padding:10px 8px 20px}.skylt b{font-size:18px;overflow-wrap:anywhere;hyphens:manual}.skylt i{font-size:14.5px}}
 footer{background:var(--jord);color:#fff;padding:16px 20px 20px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;text-align:center}
 footer button{background:#fff;color:var(--ink)}
 </style>
-<main><p id="tomt" hidden></p><div class="mark"><ul id="dorrar"></ul></div></main>
+<main><p id="tomt" hidden></p><div class="mark"><ul id="spel" class="dorrar"></ul></div><section id="skola" aria-labelledby="skolrubrik"><h2 id="skolrubrik">Skolspel</h2><ul id="skolspel" class="dorrar"></ul></section></main>
 <footer><button id="vuxen" type="button">För föräldrar</button><noscript>Portalen behöver JavaScript.</noscript></footer>
 <style>
 dialog{border:0;padding:0;border-radius:24px;width:min(680px,calc(100% - 20px));max-height:calc(100dvh - 20px);color:var(--ink);background:#fff;overflow:auto}
@@ -77,12 +78,15 @@ const el = (t, p = {}, ...b) => { const e = Object.assign(document.createElement
 
 function rita(){
   const k = V.kvar(), slut = k <= 0, lista = SPEL.filter(s => V.synlig(s.id));
-  $('#dorrar').replaceChildren(...lista.map(s => {
+  const dorr = s => {
     const bild = el('span'); bild.style.backgroundImage = `url("${s.bild}")`;
-    const dorr = el('div', {className:'dorr'}, bild); dorr.style.setProperty('--f', s.farg);
-    const a = el('a', {}, dorr, el('div', {className:'skylt'}, el('b', {textContent:s.namn}), el('i', {textContent:s.text})));
+    const ram = el('div', {className:'dorr'}, bild); ram.style.setProperty('--f', s.farg);
+    const a = el('a', {}, ram, el('div', {className:'skylt'}, el('b', {textContent:s.namn}), el('i', {textContent:s.text})));
     if(slut){ a.setAttribute('role', 'link'); a.setAttribute('aria-disabled', 'true'); } else a.href = `spel/${s.id}/index.html`;
-    return el('li', {className:slut ? 'stangd' : ''}, a); }));
+    return el('li', {className:slut ? 'stangd' : ''}, a); };
+  const skola = lista.filter(s => s.grupp === 'skolspel'), vanliga = lista.filter(s => s.grupp !== 'skolspel');
+  $('#spel').replaceChildren(...vanliga.map(dorr)); $('#skolspel').replaceChildren(...skola.map(dorr));
+  $('.mark').hidden = !vanliga.length; $('#skola').hidden = !skola.length;
   $('#tomt').hidden = !!lista.length; $('#tomt').textContent = 'Inga spel är framme just nu. Fråga en vuxen!';
   $('#hej').textContent = slut ? `Speltiden är slut. Välkommen tillbaka ${V.veckoslut() ? 'på måndag' : 'i morgon'}!` : 'Vilken dörr vill du öppna?';
   $('#tid').hidden = k === Infinity || slut; $('#tid').textContent = `${V.text(k)} kvar att spela`;
@@ -114,8 +118,9 @@ function fragaPin(){
 const vaxel = (id, pa, gor) => el('input', {type:'checkbox', role:'switch', id, checked:pa, onchange(){ gor(this.checked); rita(); }});
 function installningar(){
   const d = V.las();
-  const spel = SPEL.map(s => el('label', {className:'rad'}, el('img', {src:s.bild, alt:''}), el('span', {}, el('b', {textContent:s.namn}), el('small', {textContent:s.text})),
-    vaxel('v-' + s.id, V.synlig(s.id), p => V.andra(d => { d.val[s.id] = p; }))));
+  const rad = s => el('label', {className:'rad'}, el('img', {src:s.bild, alt:''}), el('span', {}, el('b', {textContent:s.namn}), el('small', {textContent:s.text})),
+    vaxel('v-' + s.id, V.synlig(s.id), p => V.andra(d => { d.val[s.id] = p; })));
+  const spel = SPEL.filter(s => s.grupp !== 'skolspel').map(rad), skolspel = SPEL.filter(s => s.grupp === 'skolspel').map(rad);
   const nya = el('label', {className:'rad utan'}, el('span', {}, el('b', {textContent:'Visa nya spel direkt'}), el('small', {textContent:'Annars är nya spel dolda tills du slår på dem.'})),
     vaxel('v-nya', d.nya !== false, p => V.andra(d => { for(const s of SPEL) if(!(s.id in d.val)) d.val[s.id] = d.nya !== false; d.nya = p; })));
   const valj = (id, t, nyckel, tider) => { const s = el('select', {id, onchange(){ V.andra(d => { d[nyckel] = +this.value; }); anv(); rita(); }}, el('option', {value:0, textContent:'Ingen gräns'}), ...tider.map(m => el('option', {value:m, textContent:V.text(m*60)}))); s.value = d[nyckel]; return el('label', {className:'f'}, t, s); };
@@ -124,7 +129,7 @@ function installningar(){
   const noll = el('button', {type:'button', textContent:'Nollställ spelad tid', onclick(){ V.andra(d => { d.anvant = {}; d.extra = {}; }); anv(); rita(); }});
   const tid = el('div', {className:'tva'}, valj('perDag', 'Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('perVecka', 'Högst per vecka, måndag till söndag', 'perVecka', [60,120,180,300,420,600,840]));
   const namn = (i, t) => el('label', {className:'f'}, t, el('input', {id:'namn' + i, maxLength:12, autocomplete:'off', value:V.rensa((d.figurer || [])[i]), placeholder:V.FIGURER[i], oninput(){ const v = V.rensa(this.value); V.andra(d => { d.figurer = [0, 1].map(n => n === i ? v : V.rensa((d.figurer || [])[n])); }); }}));
-  visa(topp('För föräldrar'), el('h3', {textContent:'Spel som visas'}), ...spel, nya,
+  visa(topp('För föräldrar'), el('h3', {textContent:'Spel som visas'}), ...spel, ...(skolspel.length ? [el('h3', {textContent:'Skolspel som visas'}), ...skolspel] : []), nya,
     el('h3', {textContent:'Speltid'}), el('p', {textContent:'Tiden gäller alla spel tillsammans, oavsett vem som spelar på den här datorn.'}), tid, a, el('div', {className:'knappar'}, extra, noll),
     el('h3', {textContent:'Tvillingarnas namn'}), el('p', {textContent:'Namnen visas i Tvillingarna och Templens skatt, Biblioteksäventyret och Underverkens gåtor. De sparas bara i den här webbläsaren.'}), el('div', {className:'tva'}, namn(0, 'Röd keps'), namn(1, 'Gul keps')),
     el('h3', {textContent:'PIN-kod'}), el('button', {type:'button', textContent:'Byt PIN-kod', onclick:() => valjPin('Byt PIN-kod', 'Du får också en ny reservkod.', installningar)}),

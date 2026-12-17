@@ -10,7 +10,7 @@ Allt är vanliga webbfiler. Mappen går lika bra att lägga på ett webbhotell.
 ## Lägga till ett spel
 1. Lägg spelets mapp i `spel`, till exempel `spel/nyttspel/`. Startsidan ska heta `index.html`.
 2. Lägg en stående bild (4:5) i `bilder`.
-3. Lägg till en rad i `spel.js`. `id` ska vara samma som mappens namn.
+3. Lägg till en rad i `spel.js`. `id` ska vara samma som mappens namn. Lägg till `grupp:'skolspel'` om spelet ska ligga under rubriken Skolspel.
 4. Skriv den här raden direkt efter `<meta charset="utf-8">` i spelets `index.html`:
 
    `<script src="../../vakt.js" data-spel="nyttspel"></script>`
