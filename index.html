@@ -78,8 +78,8 @@ dialog::backdrop{background:#20303fcc}
 @media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
 </style>
 <dialog id="ruta" aria-labelledby="rubrik"><div class="kort" id="kort"></div></dialog>
-<script src="vakt.js"></script>
-<script src="spel.js"></script>
+<script src="vakt.js?v=48c91d00"></script>
+<script src="spel.js?v=332f015d"></script>
 <script>
 {
 const $ = s => document.querySelector(s), V = window.VAKT, ruta = $('#ruta'), kort = $('#kort');
@@ -126,7 +126,7 @@ function nySpelareRuta(sedan){
     try{ await V.byt(id); ruta.close(); }catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } };
   visa(topp('Ny spelare'), el('p', {textContent:'Den nya spelaren börjar från början i alla spel och får samma speltid som den som spelar nu. Tiden ändras under För föräldrar.'}), f); $('#nyttnamn').focus();
 }
-$('#vem').onclick = valjSpelare;
+$('#vem').onclick = () => { try{ valjSpelare(); }catch(e){ oops(e); } };
 
 /* ---------- föräldraläget ---------- */
 const visa = (...b) => { kort.replaceChildren(...b); if(!ruta.open) ruta.showModal(); ruta.scrollTop = 0; };
@@ -171,7 +171,11 @@ function spelarRad(p){
   return el('div', {className:'pkort'}, el('div', {className:'prow'}, pr, el('input', {maxLength:12, autocomplete:'off', value:p.namn, ariaLabel:'Namn', onchange(){ V.dopa(p.id, this.value); visaVem(); }}), ta),
     el('div', {className:'tva'}, valj('Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('Högst per vecka, mån–sön', 'perVecka', [60,120,180,300,420,600,840])), info, el('div', {className:'knappar'}, extra, noll));
 }
-function installningar(){
+// Om webbläsaren har en gammal kopia av vakt.js passar den inte ihop med sidan. Säg till och ladda om.
+function oops(e){ console.error(e); visa(topp('Sidan behöver laddas om'), el('p', {textContent:'Portalen har nyss uppdaterats och webbläsaren har kvar en gammal del av den. Tryck på knappen, så fungerar det igen. Inget sparat försvinner.'}),
+  el('button', {className:'ja', type:'button', textContent:'Ladda om sidan', onclick(){ location.reload(); }})); }
+function installningar(){ try{ ritaInstallningar(); }catch(e){ oops(e); } }
+function ritaInstallningar(){
   const d = V.las();
   const rad = s => el('label', {className:'rad'}, el('img', {src:s.bild, alt:''}), el('span', {}, el('b', {textContent:s.namn}), el('small', {textContent:s.text})),
     vaxel('v-' + s.id, V.synlig(s.id), p => V.andra(d => { d.val[s.id] = p; })));

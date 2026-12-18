@@ -23,6 +23,9 @@ Knappen **Byt** uppe till höger i portalen byter spelare. Varje spelare har egn
 ## Spel som inte visas i portalen
 Ta bort spelets rad i `spel.js` och skriv `data-olistad="ja"` på raden med `vakt.js`. Spelet öppnas då bara med sin adress. Kubvärlden är ett sådant: `https://jegames.bikupan.it/spel/kubvarlden/`.
 
+## Efter en ändring i vakt.js eller spel.js
+Kör `python3 stampla.py` innan du laddar upp. Då får länkarna ett nytt versionsnummer, och webbläsarna hämtar de nya filerna i stället för gamla sparade kopior.
+
 ## Filerna
 | Fil | Innehåll |
 |---|---|
