@@ -17,6 +17,9 @@ Allt är vanliga webbfiler. Mappen går lika bra att lägga på ett webbhotell.
 
 Raden ger spelet husknappen, speltiden och kontrollen av föräldrarnas val.
 
+## Spelare
+Knappen **Byt** uppe till höger i portalen byter spelare. Varje spelare har egna sparade spel i alla spel, även i nya spel som läggs till. Den som spelar nu har sina spel i `localStorage` som vanligt, de andra spelarnas spel ligger i webbläsarens IndexedDB. Byt namn eller ta bort spelare under **För föräldrar**. Speltiden, PIN-koden och tvillingarnas namn gäller alla spelare.
+
 ## Spel som inte visas i portalen
 Ta bort spelets rad i `spel.js` och skriv `data-olistad="ja"` på raden med `vakt.js`. Spelet öppnas då bara med sin adress. Kubvärlden är ett sådant: `https://jegames.bikupan.it/spel/kubvarlden/`.
 

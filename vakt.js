@@ -44,11 +44,51 @@ function prova(kod){ const d = las(), nu = Date.now(); if(d.vanta > nu) return M
   const k = String(kod).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const svar = !d.pin || hash(d.salt + k) === d.pin ? 'ok' : hash(d.salt + k) === d.reserv ? 'reserv' : 'fel';
   andra(d => { d.fel = svar === 'fel' ? d.fel + 1 : 0; if(d.fel >= 5){ d.fel = 0; d.vanta = nu + 60000; } }); return svar; }
+/* ---------- spelare: varje spelare har egna sparade spel ----------
+   Den aktiva spelarens spel ligger i localStorage som vanligt, så spelen behöver inte ändras.
+   Vid byte flyttas allt (utom portalens egen nyckel) till IndexedDB och nästa spelares spel tillbaka. */
+const PFARG = ['#e8453c','#2f7fd8','#24a148','#f0a020','#8e5bd6','#e0569b','#1aa3a3','#7a5c3e'], MAXP = 8;
+const egen = k => k === NYCKEL || k.startsWith(NYCKEL + '-');
+function lsNycklar(){ const a = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k != null && !egen(k)) a.push(k); } }catch(e){} return a; }
+function idb(lage, f){ return new Promise((ok, nej) => { let r; try{ r = indexedDB.open('spelportal', 1); }catch(e){ return nej(e); }
+  r.onupgradeneeded = () => r.result.createObjectStore('spelare'); r.onerror = () => nej(r.error);
+  r.onsuccess = () => { const db = r.result, t = db.transaction('spelare', lage), q = f(t.objectStore('spelare')); let svar;
+    if(q) q.onsuccess = () => { svar = q.result; }; t.oncomplete = () => { db.close(); ok(svar); }; t.onerror = t.onabort = () => { db.close(); nej(t.error); }; }; }); }
+// reserv om IndexedDB saknas: spara i localStorage under portalens egna nycklar
+const hamta = id => idb('readonly', s => s.get(id)).catch(() => { try{ return JSON.parse(localStorage.getItem(NYCKEL + '-spelare-' + id) || 'null'); }catch(e){ return null; } });
+const lagra = (id, o) => idb('readwrite', s => { s.put(o, id); }).catch(() => localStorage.setItem(NYCKEL + '-spelare-' + id, JSON.stringify(o)));
+const radera = id => idb('readwrite', s => { s.delete(id); }).catch(() => {}).then(() => { try{ localStorage.removeItem(NYCKEL + '-spelare-' + id); }catch(e){} });
+function spelare(){ let d = las();
+  if(!Array.isArray(d.spelare) || !d.spelare.length) d = andra(d => { d.spelare = [{id:'s' + Date.now().toString(36), namn:'Spelare 1', farg:0}]; d.aktiv = d.spelare[0].id; });
+  if(!d.spelare.some(p => p.id === d.aktiv)) d = andra(d => { d.aktiv = d.spelare[0].id; });
+  return d.spelare.map(p => ({id:String(p.id), namn:rensa(p.namn) || 'Spelare', farg:PFARG[(+p.farg || 0) % PFARG.length]})); }
+const aktiv = () => { const l = spelare(), a = las().aktiv; return l.find(p => p.id === a) || l[0]; };
+function nySpelare(namn){ const l = spelare(); if(l.length >= MAXP) return null; const id = 's' + Date.now().toString(36) + slump(3, 'abcdefgh');
+  const fri = [...PFARG.keys()].find(i => !las().spelare.some(p => +p.farg === i)) ?? l.length;
+  andra(d => { d.spelare.push({id, namn:rensa(namn) || 'Spelare ' + (l.length + 1), farg:fri}); }); return id; }
+const dopa = (id, namn) => andra(d => { const p = d.spelare.find(p => p.id === id); if(p) p.namn = rensa(namn) || p.namn; });
+async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); }); await radera(id); return true; }
+async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().some(p => p.id === id)) return;
+  const nu = {}; for(const k of lsNycklar()) nu[k] = localStorage.getItem(k);
+  const ny = (await hamta(id)) || {};
+  await lagra(fran, nu);                                   // först sparas den gamla spelaren, sedan töms localStorage
+  andra(d => { d.aktiv = id; });
+  for(const k of lsNycklar()) localStorage.removeItem(k);
+  let fel = 0; for(const [k, v] of Object.entries(ny)) try{ localStorage.setItem(k, v); }catch(e){ fel++; }
+  return fel; }
 const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
-window.VAKT = {figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+window.VAKT = {spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
 if(!id) return;
 
 /* ---------- inne i ett spel ---------- */
+// Om spelaren byts i en annan flik får det här spelet inte längre skriva sina sparade spel.
+const minSpelare = spelare() && las().aktiv, bytt = () => las().aktiv !== minSpelare;
+try{ const sp = Storage.prototype, set = sp.setItem, del = sp.removeItem, rens = sp.clear;
+  sp.setItem = function(k, v){ if(this === localStorage && !egen(String(k)) && bytt()) return; return set.call(this, k, v); };
+  sp.removeItem = function(k){ if(this === localStorage && !egen(String(k)) && bytt()) return; return del.call(this, k); };
+  sp.clear = function(){ if(this === localStorage) return lsNycklar().forEach(k => this.removeItem(k)); return rens.call(this); };
+}catch(e){}
+
 const tillaten = () => tagg.dataset.olistad === 'ja' || synlig(id);   // olistade spel nås bara med direktlänk och kan inte döljas
 if(!tillaten()){ document.documentElement.style.visibility = 'hidden'; location.replace(hem); return; }
 let fryst = false, ko = [], ruta = null, lage = '', sist = performance.now(), osparat = 0, sagt = {};
@@ -72,7 +112,8 @@ function stang(){ ruta.hidden = true; ruta.innerHTML = ''; fryst = false; lage =
 const till = s => { ruta.querySelector(s.sel).onclick = s.gor; };
 const gaHem = () => { spola(); location.href = hem; };
 function fragaHem(){ if(fryst) return; spola(); const k = kvar();
-  visa(`<h2>Byta spel?</h2>${tagg.dataset.sparas === 'nej' ? '<p>Det här spelet sparas inte. Då börjar äventyret om nästa gång.</p>' : ''}${k < Infinity ? `<p>Du har ${text(k)} kvar att spela.</p>` : ''}<button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Spela vidare</button>`, 'hem');
+  const vem = aktiv();
+  visa(`<h2>Byta spel?</h2><p>Du spelar som <b>${vem.namn}</b>.</p>${tagg.dataset.sparas === 'nej' ? '<p>Det här spelet sparas inte. Då börjar äventyret om nästa gång.</p>' : ''}${k < Infinity ? `<p>Du har ${text(k)} kvar att spela.</p>` : ''}<button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Spela vidare</button>`, 'hem');
   till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor:stang}); }
 function slut(){ spola();
   visa(`<h2>Speltiden är slut</h2><p>Bra spelat! ${veckoslut() ? 'Du kan spela igen på måndag.' : 'Du kan spela igen i morgon.'}</p><button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Jag är vuxen</button>
@@ -116,7 +157,7 @@ function start(){
 }
 addEventListener('pagehide', spola); document.addEventListener('visibilitychange', () => { if(document.hidden) spola(); else sist = performance.now(); });
 // om föräldern döljer spelet eller ger mer tid i en annan flik
-addEventListener('storage', e => { if(e.key !== NYCKEL) return; if(!tillaten()) gaHem(); else if(lage === 'slut' && kvar() > 0) stang(); });
-addEventListener('pageshow', e => { if(e.persisted && !tillaten()) location.replace(hem); });
+addEventListener('storage', e => { if(e.key !== NYCKEL) return; if(!tillaten() || bytt()) location.href = hem; else if(lage === 'slut' && kvar() > 0) stang(); });
+addEventListener('pageshow', e => { if(e.persisted && (!tillaten() || bytt())) location.replace(hem); });
 if(document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();
