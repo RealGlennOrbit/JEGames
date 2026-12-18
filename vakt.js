@@ -43,7 +43,7 @@ const FIGURER = ['Röd keps', 'Gul keps'], rensa = t => String(t == null ? '' : 
 const figur = i => rensa((las().figurer || [])[i]) || FIGURER[i];
 const slump = (n, t) => Array.from({length:n}, () => t[Math.floor(Math.random()*t.length)]).join('');
 // sparar PIN-koden och ger tillbaka en reservkod som bara visas en gång
-function nyPin(pin){ const r = slump(8, 'ABCDEFGHJKLMNPRSTUVXYZ23456789');
+function nyPin(pin){ pin = String(pin).replace(/\D/g, ''); const r = slump(8, 'ABCDEFGHJKLMNPRSTUVXYZ23456789');
   andra(d => { d.salt = slump(8, 'abcdefghij0123456789'); d.pin = hash(d.salt + pin); d.reserv = hash(d.salt + r); d.fel = 0; d.vanta = 0; }); return r.slice(0,4) + '-' + r.slice(4); }
 // svarar 'ok', 'reserv' (reservkoden användes), 'fel' eller antal sekunder att vänta
 function prova(kod){ const d = las(), nu = Date.now(); if(d.vanta > nu) return Math.ceil((d.vanta - nu)/1000);
