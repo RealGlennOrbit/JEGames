@@ -68,6 +68,7 @@ dialog::backdrop{background:#20303fcc}
 .tva{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.knappar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .reserv{font-size:36px;font-weight:800;letter-spacing:2px;background:var(--himmel);border-radius:14px;text-align:center;padding:10px;margin:14px 0!important;user-select:all}
 .kort small{font-size:15px}
+.kort input.pin{letter-spacing:3px;font-size:22px}
 .visa{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:16px;cursor:pointer}.visa input{width:22px;height:22px;margin:0}
 .vem{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
 .vem button{width:100%;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#eef2f5;font-size:20px;border:4px solid transparent}
@@ -78,7 +79,7 @@ dialog::backdrop{background:#20303fcc}
 @media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
 </style>
 <dialog id="ruta" aria-labelledby="rubrik"><div class="kort" id="kort"></div></dialog>
-<script src="vakt.js?v=48c91d00"></script>
+<script src="vakt.js?v=31819943"></script>
 <script src="spel.js?v=332f015d"></script>
 <script>
 {
@@ -120,7 +121,7 @@ function nySpelareRuta(sedan){
   const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, el('label', {className:'f'}, 'Vad heter du?', el('input', {id:'nyttnamn', maxLength:12, autocomplete:'off'})), ...(V.las().pin && !sedan ? [pinfalt('nypin', 'En vuxen skriver PIN-koden')] : []), fel, el('button', {className:'ja', textContent:'Börja spela'}));
   f.onsubmit = async e => { e.preventDefault(); const n = V.rensa($('#nyttnamn').value); if(!n) return fel.textContent = 'Skriv ett namn.';
     if(V.spelare().some(p => p.namn.toLowerCase() === n.toLowerCase())) return fel.textContent = 'Det namnet finns redan.';
-    if($('#nypin')){ const s = V.prova($('#nypin').value); $('#nypin').value = ''; if(s !== 'ok' && s !== 'reserv') return fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }
+    if($('#nypin')){ const s = V.prova(siffror('nypin')); $('#nypin').rensa(); if(s !== 'ok' && s !== 'reserv') return fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }
     const id = V.nySpelare(n); if(!id) return fel.textContent = 'Det får vara högst ' + V.MAXP + ' spelare.';
     if(sedan) return sedan();
     try{ await V.byt(id); ruta.close(); }catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } };
@@ -131,26 +132,26 @@ $('#vem').onclick = () => { try{ valjSpelare(); }catch(e){ oops(e); } };
 /* ---------- föräldraläget ---------- */
 const visa = (...b) => { kort.replaceChildren(...b); if(!ruta.open) ruta.showModal(); ruta.scrollTop = 0; };
 const topp = t => el('div', {className:'topp'}, el('h2', {id:'rubrik', textContent:t}), el('button', {type:'button', textContent:'Stäng', onclick:() => ruta.close()}));
-const pinfalt = (id, t, ny) => el('label', {className:'f'}, t, el('input', {id, type:'password', inputMode:'numeric', maxLength:12, autocomplete:ny ? 'new-password' : 'off', spellcheck:false}));
-const siffror = id => $('#' + id).value.replace(/\D/g, '');               // bara siffrorna räknas, mellanslag och annat tas bort
+const pinfalt = (id, t, ny) => el('label', {className:'f'}, t, V.maska(el('input', {id, className:'pin'}), ny ? 'siffror' : ''));
+const siffror = id => $('#' + id).kod;               // bara siffrorna räknas, mellanslag och annat tas bort
 // en ruta under PIN-fälten som visar siffrorna, så att man ser om man skrivit fel
-const visaKnapp = (...id) => el('label', {className:'visa'}, el('input', {type:'checkbox', onchange(){ for(const i of id) $('#' + i).type = this.checked ? 'text' : 'password'; const t = id.map(i => $('#' + i)).find(x => !x.value) || $('#' + id[0]); t.focus(); }}), ' Visa siffrorna');
+const visaKnapp = (...id) => el('label', {className:'visa'}, el('input', {type:'checkbox', onchange(){ for(const i of id) $('#' + i).visa(this.checked); const t = id.map(i => $('#' + i)).find(x => !x.value) || $('#' + id[0]); t.focus(); }}), ' Visa siffrorna');
 
 function valjPin(titel, text, sedan){
   const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, el('p', {textContent:text}), pinfalt('p1', 'PIN-kod, 4 till 8 siffror', 1), pinfalt('p2', 'Samma PIN-kod en gång till', 1), visaKnapp('p1', 'p2'), fel, el('button', {className:'ja', textContent:'Spara PIN-koden'}));
   f.onsubmit = e => { e.preventDefault(); const a = siffror('p1'), b = siffror('p2');
     if(a.length < 4 || a.length > 8) return fel.textContent = 'PIN-koden ska vara 4 till 8 siffror.';
     if(!b){ $('#p2').focus(); return fel.textContent = 'Skriv samma PIN-kod en gång till i rutan under.'; }
-    if(a !== b){ $('#p2').value = ''; $('#p2').focus(); return fel.textContent = 'PIN-koderna är inte lika. Skriv den andra igen.'; }
+    if(a !== b){ $('#p2').rensa(); $('#p2').focus(); return fel.textContent = 'PIN-koderna är inte lika. Skriv den andra igen.'; }
     const r = V.nyPin(a);
     if(!V.sparar) return fel.textContent = 'Webbläsaren tillåter inte att portalen sparar. Prova utan privat läge.';
     visa(topp('Skriv upp reservkoden'), el('p', {textContent:'Om du glömmer PIN-koden kan du öppna föräldraläget med reservkoden. Den visas bara nu.'}), el('p', {className:'reserv', textContent:r}), el('button', {className:'ja', type:'button', textContent:'Jag har skrivit upp den', onclick:sedan})); };
   visa(topp(titel), f); $('#p1').focus();
-  $('#p1').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('#p2').focus(); } });   // Enter går vidare till nästa ruta
+  $('#p1').addEventListener('keydown', e => { if(e.key === 'Enter' && !siffror('p2')){ e.preventDefault(); $('#p2').focus(); } });   // Enter går vidare till nästa ruta
 }
 function fragaPin(){
   const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, pinfalt('p0', 'PIN-kod'), visaKnapp('p0'), fel, el('button', {className:'ja', textContent:'Öppna'}), el('p', {style:'margin-top:14px'}, el('small', {textContent:'Har du glömt PIN-koden? Skriv reservkoden i stället.'})));
-  f.onsubmit = e => { e.preventDefault(); const s = V.prova($('#p0').value); $('#p0').value = ''; $('#p0').focus();
+  f.onsubmit = e => { e.preventDefault(); const s = V.prova(siffror('p0')); $('#p0').rensa(); $('#p0').focus();
     if(s === 'ok') installningar();
     else if(s === 'reserv') valjPin('Välj en ny PIN-kod', 'Reservkoden stämde. Den gamla PIN-koden och den gamla reservkoden slutar gälla när du sparar.', installningar);
     else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; };

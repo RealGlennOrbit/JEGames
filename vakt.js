@@ -85,9 +85,27 @@ async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().so
   for(const k of lsNycklar()) localStorage.removeItem(k);
   let fel = 0; for(const [k, v] of Object.entries(ny)) try{ localStorage.setItem(k, v); }catch(e){ fel++; }
   return fel; }
+// PIN-rutor: vanliga textrutor som visar prickar. Då sparar och fyller webbläsarens lösenordshanterare inte i PIN-koden.
+function maska(i, bara){             // bara = 'siffror' för nya PIN-koder, annars går även reservkodens bokstäver
+  i.type = 'text'; for(const [k, v] of [['autocomplete','off'],['autocorrect','off'],['autocapitalize','off'],['spellcheck','false'],['inputmode', bara ? 'numeric' : 'text'],['data-lpignore','true'],['data-1p-ignore','']]) i.setAttribute(k, v);
+  i.name = 'p' + slump(6, 'abcdefgh'); i.removeAttribute('maxlength'); let v = '', visas = false;
+  const tillat = s => String(s || '').toUpperCase().replace(bara ? /\D/g : /[^0-9A-Z]/g, '');
+  const rita = () => { i.value = visas ? v : '\u2022'.repeat(v.length); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} };
+  i.addEventListener('beforeinput', e => { const t = e.inputType || '', hela = i.selectionEnd - i.selectionStart > 0;
+    if(t === 'insertLineBreak' || t === 'insertParagraph') return;           // Enter ska skicka formuläret
+    if(t.startsWith('insert')){ if(hela) v = ''; v += tillat(e.data || (e.dataTransfer && e.dataTransfer.getData('text'))); }
+    else if(t.startsWith('delete')) v = hela || t !== 'deleteContentBackward' ? '' : v.slice(0, -1);
+    else return;
+    e.preventDefault(); v = v.slice(0, 12); rita(); });
+  // reserv för tangentbord som inte går att stoppa: nya siffror i rutan läggs till
+  i.addEventListener('input', () => { if(i.value === (visas ? v : '\u2022'.repeat(v.length))) return; const n = i.value;
+    v = (visas ? tillat(n) : v.slice(0, (n.match(/\u2022/g) || []).length) + tillat(n.replace(/\u2022/g, ''))).slice(0, 12); rita(); });
+  i.addEventListener('focus', rita);
+  Object.defineProperty(i, 'kod', {get: () => v}); i.visa = on => { visas = !!on; rita(); }; i.rensa = () => { v = ''; rita(); };
+  return i; }
 const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
 spelare();
-window.VAKT = {grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+window.VAKT = {maska, grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
 if(!id) return;
 
 /* ---------- inne i ett spel ---------- */
@@ -127,10 +145,10 @@ function fragaHem(){ if(fryst) return; spola(); const k = kvar();
   till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor:stang}); }
 function slut(){ spola();
   visa(`<h2>Speltiden är slut</h2><p>Bra spelat, ${aktiv().namn}! ${veckoslut() ? 'Du kan spela igen på måndag.' : 'Du kan spela igen i morgon.'}</p><button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Jag är vuxen</button>
-   <form hidden><label>PIN-kod<input type="password" inputmode="numeric" autocomplete="off" maxlength="9"></label><button class="vakt-ja">Ge 15 minuter till</button><p class="vakt-fel" role="alert"></p></form>`, 'slut');
-  const f = ruta.querySelector('form'), i = f.querySelector('input'), fel = f.querySelector('.vakt-fel');
+   <form hidden><label>PIN-kod<input></label><button class="vakt-ja">Ge 15 minuter till</button><p class="vakt-fel" role="alert"></p></form>`, 'slut');
+  const f = ruta.querySelector('form'), i = maska(f.querySelector('input')), fel = f.querySelector('.vakt-fel');
   till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor(){ this.hidden = true; f.hidden = false; i.focus(); }});
-  f.onsubmit = e => { e.preventDefault(); const s = prova(i.value); i.value = '';
+  f.onsubmit = e => { e.preventDefault(); const s = prova(i.kod); i.rensa();
     if(s === 'ok' || s === 'reserv'){ geExtra(15, minSpelare); sagt = {}; stang(); } else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }; }
 let lappT; function lapp(t){ const l = document.querySelector('.vakt-lapp'); l.textContent = t; l.hidden = false; clearTimeout(lappT); lappT = setTimeout(() => l.hidden = true, 6000); }
 function tick(){ const nu = performance.now(), dt = Math.min(5, (nu - sist)/1000); sist = nu;
@@ -150,7 +168,7 @@ function start(){
 .vakt-kort h2{font-size:30px;line-height:1.1;margin:0 0 8px;color:#20303f;font-weight:800}.vakt-kort p{margin:0 0 14px;color:#20303f;font-size:18px}
 .vakt-kort button{display:block;width:100%;min-width:0;min-height:50px;margin:10px 0 0;padding:8px 16px;border:0;border-radius:14px;font-size:19px;font-weight:700;cursor:pointer;color:#20303f;background:#e3e9ee;box-shadow:none;transform:none}
 .vakt-kort .vakt-ja{background:#ffd23f}.vakt-kort button:focus-visible,.vakt-kort input:focus-visible{outline:4px solid #1f7fc4;outline-offset:2px}
-.vakt-kort label{display:block;text-align:left;font-size:17px;margin-top:14px;color:#20303f}.vakt-kort input{display:block;width:100%;min-height:50px;margin-top:4px;padding:6px 14px;border:2px solid #7b8b99;border-radius:14px;font-size:20px;background:#fff;color:#20303f}
+.vakt-kort input{letter-spacing:3px}.vakt-kort label{display:block;text-align:left;font-size:17px;margin-top:14px;color:#20303f}.vakt-kort input{display:block;width:100%;min-height:50px;margin-top:4px;padding:6px 14px;border:2px solid #7b8b99;border-radius:14px;font-size:20px;background:#fff;color:#20303f}
 .vakt-kort .vakt-fel{color:#b3261e;min-height:1.4em;margin:10px 0 0}
 .vakt-lapp{position:fixed;z-index:2147483000;left:50%;top:14px;transform:translateX(-50%);background:#ffd23f;color:#20303f;border-radius:14px;padding:8px 20px;font-size:19px;font-weight:700;pointer-events:none;white-space:nowrap}`;
   document.head.append(s);
