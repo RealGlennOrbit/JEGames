@@ -4,12 +4,12 @@
 'use strict';
 const NYCKEL = 'spelportal', tagg = document.currentScript, id = tagg && tagg.dataset.spel;
 const hem = tagg ? new URL('index.html', tagg.src).href : 'index.html';
-const tom = () => ({v:1, pin:null, reserv:null, salt:'', val:{}, nya:true, perDag:0, perVecka:0, anvant:{}, extra:{}, fel:0, vanta:0, figurer:[]});
+const tom = () => ({v:1, pin:null, reserv:null, salt:'', val:{}, nya:true, fel:0, vanta:0, figurer:[]});
 let minne = null, sparar = true;
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function las(){
   try{ const d = JSON.parse(localStorage.getItem(NYCKEL) || 'null'); const t = {...tom(), ...obj(d)};
-    t.val = obj(t.val); t.anvant = obj(t.anvant); t.extra = obj(t.extra); return minne = t;
+    t.val = obj(t.val); return minne = t;
   }catch(e){ return minne || (minne = tom()); }
 }
 function andra(f){ const d = las(); f(d); minne = d;
@@ -18,18 +18,24 @@ const dag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).pad
 function veckan(){ const n = new Date(), m = (n.getDay() + 6) % 7;                 // måndag till söndag
   return Array.from({length:7}, (_, i) => dag(new Date(n.getFullYear(), n.getMonth(), n.getDate() - m + i))); }
 const summa = (o, dagar) => dagar.reduce((s, k) => s + (Number(o[k]) || 0), 0);
-const anvantIdag = () => summa(las().anvant, [dag()]), anvantVecka = () => summa(las().anvant, veckan());
+// Varje spelare har egen speltid: d.tid[spelarens id] = {perDag, perVecka (minuter, 0 = ingen gräns), anvant, extra (sekunder per dag)}
+function tidFor(d, pid){ d.tid = obj(d.tid); pid = pid || d.aktiv || '-'; const t = d.tid[pid] = obj(d.tid[pid]);
+  t.anvant = obj(t.anvant); t.extra = obj(t.extra); t.perDag = +t.perDag || 0; t.perVecka = +t.perVecka || 0; return t; }
+const anvantIdag = pid => summa(tidFor(las(), pid).anvant, [dag()]), anvantVecka = pid => summa(tidFor(las(), pid).anvant, veckan());
+const grans = pid => { const t = tidFor(las(), pid); return {perDag:t.perDag, perVecka:t.perVecka}; };
+const satt = (pid, nyckel, min) => andra(d => { tidFor(d, pid)[nyckel] = +min || 0; });
 // sekunder kvar, eller Infinity utan gräns
-function kvar(){ const d = las(), v = veckan(), i = [dag()];
-  return Math.max(0, Math.min(d.perDag ? d.perDag*60 + summa(d.extra, i) - summa(d.anvant, i) : Infinity,
-    d.perVecka ? d.perVecka*60 + summa(d.extra, v) - summa(d.anvant, v) : Infinity)); }
-const veckoslut = () => { const d = las(), v = veckan(); return !!d.perVecka && d.perVecka*60 + summa(d.extra, v) - summa(d.anvant, v) <= 0; };
+function kvar(pid){ const t = tidFor(las(), pid), v = veckan(), i = [dag()];
+  return Math.max(0, Math.min(t.perDag ? t.perDag*60 + summa(t.extra, i) - summa(t.anvant, i) : Infinity,
+    t.perVecka ? t.perVecka*60 + summa(t.extra, v) - summa(t.anvant, v) : Infinity)); }
+const veckoslut = pid => { const t = tidFor(las(), pid), v = veckan(); return !!t.perVecka && t.perVecka*60 + summa(t.extra, v) - summa(t.anvant, v) <= 0; };
 // extratiden räknas från nu, även om gränsen har passerats
-function geExtra(min){ andra(d => { const v = veckan(), k = dag();
-  const over = Math.max(0, d.perDag ? summa(d.anvant,[k]) - d.perDag*60 - summa(d.extra,[k]) : 0, d.perVecka ? summa(d.anvant,v) - d.perVecka*60 - summa(d.extra,v) : 0);
-  d.extra[k] = (Number(d.extra[k]) || 0) + over + min*60; }); }
-function lagg(sek){ andra(d => { d.anvant[dag()] = (Number(d.anvant[dag()]) || 0) + sek;
-  for(const o of [d.anvant, d.extra]) Object.keys(o).sort().slice(0, -21).forEach(k => delete o[k]); }); }
+function geExtra(min, pid){ andra(d => { const t = tidFor(d, pid), v = veckan(), k = dag();
+  const over = Math.max(0, t.perDag ? summa(t.anvant,[k]) - t.perDag*60 - summa(t.extra,[k]) : 0, t.perVecka ? summa(t.anvant,v) - t.perVecka*60 - summa(t.extra,v) : 0);
+  t.extra[k] = (Number(t.extra[k]) || 0) + over + min*60; }); }
+const nollstall = pid => andra(d => { const t = tidFor(d, pid); t.anvant = {}; t.extra = {}; });
+function lagg(sek, pid){ andra(d => { const t = tidFor(d, pid); t.anvant[dag()] = (Number(t.anvant[dag()]) || 0) + sek;
+  for(const o of [t.anvant, t.extra]) Object.keys(o).sort().slice(0, -21).forEach(k => delete o[k]); }); }
 const synlig = i => { const d = las(); return Object.prototype.hasOwnProperty.call(d.val, i) ? !!d.val[i] : d.nya !== false; };
 function hash(s){ let a = 2166136261, b = 5381; for(let r = 0; r < 3000; r++) for(let i = 0; i < s.length; i++){ a = Math.imul(a ^ s.charCodeAt(i), 16777619); b = (Math.imul(b, 33) ^ s.charCodeAt(i) ^ (a >>> 13)) | 0; } return (a>>>0).toString(36) + (b>>>0).toString(36); }
 // tvillingarnas namn: väljs i föräldraläget och sparas bara i webbläsaren, aldrig i filerna
@@ -61,13 +67,16 @@ const radera = id => idb('readwrite', s => { s.delete(id); }).catch(() => {}).th
 function spelare(){ let d = las();
   if(!Array.isArray(d.spelare) || !d.spelare.length) d = andra(d => { d.spelare = [{id:'s' + Date.now().toString(36), namn:'Spelare 1', farg:0}]; d.aktiv = d.spelare[0].id; });
   if(!d.spelare.some(p => p.id === d.aktiv)) d = andra(d => { d.aktiv = d.spelare[0].id; });
+  // förr var speltiden gemensam: alla spelare får den gamla gränsen och den aktiva spelaren den spelade tiden
+  if(!d.tid) d = andra(d => { for(const p of d.spelare) tidFor(d, p.id).perDag = +d.perDag || 0, tidFor(d, p.id).perVecka = +d.perVecka || 0;
+    Object.assign(tidFor(d, d.aktiv), {anvant:obj(d.anvant), extra:obj(d.extra)}); delete d.perDag; delete d.perVecka; delete d.anvant; delete d.extra; });
   return d.spelare.map(p => ({id:String(p.id), namn:rensa(p.namn) || 'Spelare', farg:PFARG[(+p.farg || 0) % PFARG.length]})); }
 const aktiv = () => { const l = spelare(), a = las().aktiv; return l.find(p => p.id === a) || l[0]; };
 function nySpelare(namn){ const l = spelare(); if(l.length >= MAXP) return null; const id = 's' + Date.now().toString(36) + slump(3, 'abcdefgh');
   const fri = [...PFARG.keys()].find(i => !las().spelare.some(p => +p.farg === i)) ?? l.length;
-  andra(d => { d.spelare.push({id, namn:rensa(namn) || 'Spelare ' + (l.length + 1), farg:fri}); }); return id; }
+  andra(d => { const a = tidFor(d, d.aktiv); d.spelare.push({id, namn:rensa(namn) || 'Spelare ' + (l.length + 1), farg:fri}); Object.assign(tidFor(d, id), {perDag:a.perDag, perVecka:a.perVecka}); }); return id; }
 const dopa = (id, namn) => andra(d => { const p = d.spelare.find(p => p.id === id); if(p) p.namn = rensa(namn) || p.namn; });
-async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); }); await radera(id); return true; }
+async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); if(d.tid) delete d.tid[id]; }); await radera(id); return true; }
 async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().some(p => p.id === id)) return;
   const nu = {}; for(const k of lsNycklar()) nu[k] = localStorage.getItem(k);
   const ny = (await hamta(id)) || {};
@@ -77,7 +86,8 @@ async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().so
   let fel = 0; for(const [k, v] of Object.entries(ny)) try{ localStorage.setItem(k, v); }catch(e){ fel++; }
   return fel; }
 const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
-window.VAKT = {spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+spelare();
+window.VAKT = {grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
 if(!id) return;
 
 /* ---------- inne i ett spel ---------- */
@@ -99,7 +109,7 @@ for(const t of ['keydown','keypress']) addEventListener(t, e => {
   if(e.type === 'keydown' && e.key === 'Escape' && lage === 'hem'){ e.preventDefault(); stang(); }
   if(e.key === 'Tab'){ const a = [...ruta.querySelectorAll('button,input')].filter(x => x.offsetParent), i = a.indexOf(document.activeElement); e.preventDefault(); if(a.length) a[(i + (e.shiftKey ? -1 : 1) + a.length) % a.length].focus(); }
 }, true);
-const spola = () => { if(osparat > 0){ const s = osparat; osparat = 0; lagg(s); } };
+const spola = () => { if(osparat > 0){ const s = osparat; osparat = 0; lagg(s, minSpelare); } };
 function visa(html, l){
   if(!fryst) dispatchEvent(new Event('pagehide'));                                  // spelen sparar när de får den här signalen
   fryst = true; lage = l; dispatchEvent(new Event('blur'));
@@ -116,12 +126,12 @@ function fragaHem(){ if(fryst) return; spola(); const k = kvar();
   visa(`<h2>Byta spel?</h2><p>Du spelar som <b>${vem.namn}</b>.</p>${tagg.dataset.sparas === 'nej' ? '<p>Det här spelet sparas inte. Då börjar äventyret om nästa gång.</p>' : ''}${k < Infinity ? `<p>Du har ${text(k)} kvar att spela.</p>` : ''}<button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Spela vidare</button>`, 'hem');
   till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor:stang}); }
 function slut(){ spola();
-  visa(`<h2>Speltiden är slut</h2><p>Bra spelat! ${veckoslut() ? 'Du kan spela igen på måndag.' : 'Du kan spela igen i morgon.'}</p><button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Jag är vuxen</button>
+  visa(`<h2>Speltiden är slut</h2><p>Bra spelat, ${aktiv().namn}! ${veckoslut() ? 'Du kan spela igen på måndag.' : 'Du kan spela igen i morgon.'}</p><button class="vakt-ja">Till alla spel</button><button class="vakt-nej">Jag är vuxen</button>
    <form hidden><label>PIN-kod<input type="password" inputmode="numeric" autocomplete="off" maxlength="9"></label><button class="vakt-ja">Ge 15 minuter till</button><p class="vakt-fel" role="alert"></p></form>`, 'slut');
   const f = ruta.querySelector('form'), i = f.querySelector('input'), fel = f.querySelector('.vakt-fel');
   till({sel:'.vakt-ja', gor:gaHem}); till({sel:'.vakt-nej', gor(){ this.hidden = true; f.hidden = false; i.focus(); }});
   f.onsubmit = e => { e.preventDefault(); const s = prova(i.value); i.value = '';
-    if(s === 'ok' || s === 'reserv'){ geExtra(15); sagt = {}; stang(); } else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }; }
+    if(s === 'ok' || s === 'reserv'){ geExtra(15, minSpelare); sagt = {}; stang(); } else fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }; }
 let lappT; function lapp(t){ const l = document.querySelector('.vakt-lapp'); l.textContent = t; l.hidden = false; clearTimeout(lappT); lappT = setTimeout(() => l.hidden = true, 6000); }
 function tick(){ const nu = performance.now(), dt = Math.min(5, (nu - sist)/1000); sist = nu;
   if(document.hidden || fryst) return;

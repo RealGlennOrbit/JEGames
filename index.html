@@ -66,13 +66,13 @@ dialog::backdrop{background:#20303fcc}
 .rad input{appearance:none;-webkit-appearance:none;width:60px;height:34px;border-radius:17px;background:#7b8b99;margin:0;position:relative;cursor:pointer;transition:background .15s}
 .rad input::after{content:'';position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.rad input:checked{background:#23802d}.rad input:checked::after{transform:translateX(26px)}
 .tva{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.knappar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-#anv{margin-top:12px;font-weight:700}
 .reserv{font-size:36px;font-weight:800;letter-spacing:2px;background:var(--himmel);border-radius:14px;text-align:center;padding:10px;margin:14px 0!important;user-select:all}
 .kort small{font-size:15px}
 .vem{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
 .vem button{width:100%;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#eef2f5;font-size:20px;border:4px solid transparent}
 .vem button[aria-pressed=true]{border-color:var(--ink);background:#fff}.vem .prick{width:44px;height:44px;border-radius:12px}
 .vem button.ny{background:#fff;border:3px dashed #7b8b99}
+.pkort{border:2px solid #e3e9ee;border-radius:18px;padding:12px 14px 14px;margin-top:12px}.pkort .anv{margin-top:10px;font-weight:700}.pkort .knappar{margin-top:8px}
 .prow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:8px}.prow input{margin:0!important}
 @media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
 </style>
@@ -97,7 +97,7 @@ function rita(){
   $('#spel').replaceChildren(...vanliga.map(dorr)); $('#skolspel').replaceChildren(...skola.map(dorr));
   $('.mark').hidden = !vanliga.length; $('#skola').hidden = !skola.length;
   $('#tomt').hidden = !!lista.length; $('#tomt').textContent = 'Inga spel är framme just nu. Fråga en vuxen!';
-  $('#hej').textContent = slut ? `Speltiden är slut. Välkommen tillbaka ${V.veckoslut() ? 'på måndag' : 'i morgon'}!` : 'Vilken dörr vill du öppna?';
+  $('#hej').textContent = slut ? `Speltiden är slut för ${V.aktiv().namn}. Välkommen tillbaka ${V.veckoslut() ? 'på måndag' : 'i morgon'}!` : 'Vilken dörr vill du öppna?';
   $('#tid').hidden = k === Infinity || slut; $('#tid').textContent = `${V.text(k)} kvar att spela`;
 }
 
@@ -111,17 +111,19 @@ function valjSpelare(){
       fel.textContent = 'Byter …';
       try{ const f = await V.byt(p.id); if(f) { fel.textContent = 'Allt fick inte plats i webbläsaren. Något spel kan ha börjat om.'; visaVem(); return; } ruta.close(); }
       catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } }}, pr, el('b', {textContent:p.namn}))); });
-  if(l.length < V.MAXP) kort.push(el('li', {}, el('button', {type:'button', className:'ny', textContent:'+ Ny spelare', onclick:nySpelareRuta})));
-  visa(topp('Vem spelar?'), el('p', {textContent:'Varje spelare har sina egna sparade spel. Stäng andra flikar med spel innan du byter.'}), el('ul', {className:'vem'}, ...kort), fel);
+  if(l.length < V.MAXP) kort.push(el('li', {}, el('button', {type:'button', className:'ny', textContent:'+ Ny spelare', onclick:() => nySpelareRuta()})));
+  visa(topp('Vem spelar?'), el('p', {textContent:'Varje spelare har sina egna sparade spel och sin egen speltid. Stäng andra flikar med spel innan du byter.'}), el('ul', {className:'vem'}, ...kort), fel);
   const f = kort.find(li => li.querySelector('[aria-pressed=true]')); if(f) f.querySelector('button').focus();
 }
-function nySpelareRuta(){
-  const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, el('label', {className:'f'}, 'Vad heter du?', el('input', {id:'nyttnamn', maxLength:12, autocomplete:'off'})), fel, el('button', {className:'ja', textContent:'Börja spela'}));
+function nySpelareRuta(sedan){
+  const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, el('label', {className:'f'}, 'Vad heter du?', el('input', {id:'nyttnamn', maxLength:12, autocomplete:'off'})), ...(V.las().pin && !sedan ? [pinfalt('nypin', 'En vuxen skriver PIN-koden')] : []), fel, el('button', {className:'ja', textContent:'Börja spela'}));
   f.onsubmit = async e => { e.preventDefault(); const n = V.rensa($('#nyttnamn').value); if(!n) return fel.textContent = 'Skriv ett namn.';
     if(V.spelare().some(p => p.namn.toLowerCase() === n.toLowerCase())) return fel.textContent = 'Det namnet finns redan.';
+    if($('#nypin')){ const s = V.prova($('#nypin').value); $('#nypin').value = ''; if(s !== 'ok' && s !== 'reserv') return fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }
     const id = V.nySpelare(n); if(!id) return fel.textContent = 'Det får vara högst ' + V.MAXP + ' spelare.';
+    if(sedan) return sedan();
     try{ await V.byt(id); ruta.close(); }catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } };
-  visa(topp('Ny spelare'), el('p', {textContent:'Den nya spelaren börjar från början i alla spel.'}), f); $('#nyttnamn').focus();
+  visa(topp('Ny spelare'), el('p', {textContent:'Den nya spelaren börjar från början i alla spel och får samma speltid som den som spelar nu. Tiden ändras under För föräldrar.'}), f); $('#nyttnamn').focus();
 }
 $('#vem').onclick = valjSpelare;
 
@@ -154,7 +156,14 @@ function spelarRad(p){
   const ta = el('button', {type:'button', textContent:nu ? 'Spelar nu' : 'Ta bort', disabled:nu, onclick: async function(){
     if(this.dataset.sak !== '1'){ this.dataset.sak = '1'; this.textContent = 'Säker? Allt sparat försvinner'; this.classList.add('ja'); return; }
     await V.tabort(p.id); installningar(); }});
-  return el('div', {className:'prow'}, pr, el('input', {maxLength:12, autocomplete:'off', value:p.namn, ariaLabel:'Namn', onchange(){ V.dopa(p.id, this.value); visaVem(); }}), ta);
+  const g = V.grans(p.id), info = el('p', {className:'anv'}), extra = el('button', {type:'button', textContent:'Ge 15 minuter extra', onclick(){ V.geExtra(15, p.id); upp(); rita(); }});
+  const upp = () => { const k = V.kvar(p.id); info.textContent = `Spelat i dag: ${V.text(V.anvantIdag(p.id))}. Den här veckan: ${V.text(V.anvantVecka(p.id))}.${k < Infinity ? ` Kvar nu: ${V.text(k)}.` : ''}`; extra.hidden = k === Infinity; };
+  const valj = (t, nyckel, tider) => { const s = el('select', {onchange(){ V.satt(p.id, nyckel, this.value); upp(); rita(); }}, el('option', {value:0, textContent:'Ingen gräns'}), ...tider.map(m => el('option', {value:m, textContent:V.text(m*60)})));
+    s.value = g[nyckel]; if(s.value != g[nyckel]) s.append(el('option', {value:g[nyckel], textContent:V.text(g[nyckel]*60), selected:true})); return el('label', {className:'f'}, t, s); };
+  const noll = el('button', {type:'button', textContent:'Nollställ spelad tid', onclick(){ V.nollstall(p.id); upp(); rita(); }});
+  upp();
+  return el('div', {className:'pkort'}, el('div', {className:'prow'}, pr, el('input', {maxLength:12, autocomplete:'off', value:p.namn, ariaLabel:'Namn', onchange(){ V.dopa(p.id, this.value); visaVem(); }}), ta),
+    el('div', {className:'tva'}, valj('Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('Högst per vecka, mån–sön', 'perVecka', [60,120,180,300,420,600,840])), info, el('div', {className:'knappar'}, extra, noll));
 }
 function installningar(){
   const d = V.las();
@@ -163,19 +172,13 @@ function installningar(){
   const spel = SPEL.filter(s => s.grupp !== 'skolspel').map(rad), skolspel = SPEL.filter(s => s.grupp === 'skolspel').map(rad);
   const nya = el('label', {className:'rad utan'}, el('span', {}, el('b', {textContent:'Visa nya spel direkt'}), el('small', {textContent:'Annars är nya spel dolda tills du slår på dem.'})),
     vaxel('v-nya', d.nya !== false, p => V.andra(d => { for(const s of SPEL) if(!(s.id in d.val)) d.val[s.id] = d.nya !== false; d.nya = p; })));
-  const valj = (id, t, nyckel, tider) => { const s = el('select', {id, onchange(){ V.andra(d => { d[nyckel] = +this.value; }); anv(); rita(); }}, el('option', {value:0, textContent:'Ingen gräns'}), ...tider.map(m => el('option', {value:m, textContent:V.text(m*60)}))); s.value = d[nyckel]; return el('label', {className:'f'}, t, s); };
-  const a = el('p', {id:'anv'}), anv = () => { const k = V.kvar(); a.textContent = `Spelat i dag: ${V.text(V.anvantIdag())}. Den här veckan: ${V.text(V.anvantVecka())}.${k < Infinity ? ` Kvar nu: ${V.text(k)}.` : ''}`; extra.hidden = k === Infinity; };
-  const extra = el('button', {type:'button', textContent:'Ge 15 minuter extra', onclick(){ V.geExtra(15); anv(); rita(); }});
-  const noll = el('button', {type:'button', textContent:'Nollställ spelad tid', onclick(){ V.andra(d => { d.anvant = {}; d.extra = {}; }); anv(); rita(); }});
-  const tid = el('div', {className:'tva'}, valj('perDag', 'Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('perVecka', 'Högst per vecka, måndag till söndag', 'perVecka', [60,120,180,300,420,600,840]));
   const namn = (i, t) => el('label', {className:'f'}, t, el('input', {id:'namn' + i, maxLength:12, autocomplete:'off', value:V.rensa((d.figurer || [])[i]), placeholder:V.FIGURER[i], oninput(){ const v = V.rensa(this.value); V.andra(d => { d.figurer = [0, 1].map(n => n === i ? v : V.rensa((d.figurer || [])[n])); }); }}));
   visa(topp('För föräldrar'), el('h3', {textContent:'Spel som visas'}), ...spel, ...(skolspel.length ? [el('h3', {textContent:'Skolspel som visas'}), ...skolspel] : []), nya,
-    el('h3', {textContent:'Speltid'}), el('p', {textContent:'Tiden gäller alla spel tillsammans, oavsett vem som spelar på den här datorn.'}), tid, a, el('div', {className:'knappar'}, extra, noll),
-    el('h3', {textContent:'Spelare'}), el('p', {textContent:'Byt namn eller ta bort spelare. Den som spelar nu kan inte tas bort.'}), ...V.spelare().map(spelarRad),
+    el('h3', {textContent:'Spelare och speltid'}), el('p', {textContent:'Varje spelare har sin egen speltid. Tiden gäller alla spel tillsammans. Den som spelar nu kan inte tas bort.'}), ...V.spelare().map(spelarRad),
+    V.spelare().length < V.MAXP ? el('button', {type:'button', textContent:'+ Ny spelare', onclick:() => nySpelareRuta(installningar)}) : '',
     el('h3', {textContent:'Tvillingarnas namn'}), el('p', {textContent:'Namnen visas i Tvillingarna och Templens skatt, Biblioteksäventyret och Underverkens gåtor. De sparas bara i den här webbläsaren.'}), el('div', {className:'tva'}, namn(0, 'Röd keps'), namn(1, 'Gul keps')),
     el('h3', {textContent:'PIN-kod'}), el('button', {type:'button', textContent:'Byt PIN-kod', onclick:() => valjPin('Byt PIN-kod', 'Du får också en ny reservkod.', installningar)}),
     el('p', {style:'margin-top:22px'}, el('small', {textContent:'Allt sparas direkt, bara i den här webbläsaren. PIN-koden är en barnspärr: den som rensar webbläsarens data tar bort den, och då försvinner även sparade spel.'})));
-  anv();
 }
 $('#vuxen').onclick = () => V.las().pin ? fragaPin() : valjPin('För föräldrar', 'Välj vilka spel som ska visas och hur länge man får spela. Börja med en PIN-kod som barnen inte kan.', installningar);
 ruta.addEventListener('close', () => { kort.replaceChildren(); rita(); visaVem(); });
