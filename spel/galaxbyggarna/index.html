@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<script src="../../vakt.js?v=31819943" data-spel="galaxbyggarna"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galaxbyggarna</title>
+<meta name="claude:search" content="Ett 3D-rymdspel för barn 7–10 år. Man flyger ett blått och orange rymdskepp, hoppar ut på svävande öar, möter 25 zombier med slempistoler i varje galax, samlar delar och bygger ihop tre galaxer. Tangentbord, tre svårighetsnivåer, sparas i webbläsaren. Rymdäventyr, action, barnspel.">
+<style>
+@font-face{font-family:'Baloo 2';src:url(../../typsnitt/baloo2.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:dark;--ink:#fff;--natt:#150b33;--panel:#1d1145e6;--or:#ff8a2b;--bla:#3aa0ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--natt);color:var(--ink);font:600 18px/1.35 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:14px;background:#3a2a78;padding:6px 16px;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--bla);color:#071a3a}
+[hidden]{display:none!important}h1,h2{margin:0;line-height:1.05;font-weight:800}p{margin:8px 0}
+.go{background:var(--or);color:#2a1000;font-size:23px;padding:7px 26px}.rad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kort{background:var(--panel);border-radius:24px;padding:20px 26px}
+#vy{position:fixed;inset:0}#vy canvas{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="vy"></div>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto;background:var(--panel)}
+#topp{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+#topp>div{background:var(--panel);border-radius:14px;padding:9px 16px}#topp b{font-size:22px;line-height:1}#topp .fyll{flex:1;visibility:hidden}
+#delar{display:flex;gap:4px;align-items:center}#delar svg{width:26px;height:26px}
+#msg{position:absolute;left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);background:var(--panel);border-radius:18px;padding:9px 22px;text-align:center;font-size:20px;transition:opacity .25s}
+#tips{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--or);color:#2a1000;border-radius:14px;padding:8px 20px;font-size:20px;white-space:nowrap}
+#knappar{position:absolute;right:12px;bottom:12px;background:var(--panel);border-radius:14px;padding:8px 14px;font-size:15px;line-height:1.45}
+#liv{position:absolute;left:0;top:0;display:flex;gap:2px;margin-left:-72px;width:144px}#liv i{flex:1;height:9px;border-radius:4px;background:#ffffff38}#liv i.p{background:#ff5470}
+#mal{position:absolute;left:0;top:0;width:0;height:0}#mal svg{position:absolute;left:-21px;top:-21px;width:42px;height:42px}#mal span{position:absolute;top:22px;left:-60px;width:120px;text-align:center;font-size:16px;text-shadow:0 1px 4px #000,0 0 3px #000}
+#raket{width:120px}#raket i{display:block;height:9px;border-radius:5px;background:#ffffff30;overflow:hidden}#raket i b{display:block;height:100%;background:var(--or)}
+#traff{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #7dff3a;opacity:0;transition:opacity .35s}
+@media(max-width:820px){#knappar{display:none}#topp>div{padding:6px 11px}}
+</style>
+<div id="traff"></div>
+<div id="hud" hidden>
+ <div id="liv" aria-hidden="true"></div>
+ <div id="mal"><svg viewBox="-21 -21 42 42"><path d="M16 0L-9 -13L-3 0L-9 13Z" fill="#ffe14d" stroke="#2a1000" stroke-width="2.5" stroke-linejoin="round"/></svg><span></span></div>
+ <div id="topp"><div id="gnamn"></div><div>Zombier <b id="zn"></b></div><div id="delar" role="img"></div><div id="raket" hidden>Raket<i><b></b></i></div><div class="fyll"></div><button id="ljud">Ljud på</button><button id="paus">Paus</button></div>
+ <div id="msg" role="status" style="opacity:0"></div>
+ <div id="tips" hidden></div>
+ <div id="knappar"></div>
+</div>
+<style>
+#meny{position:fixed;right:max(14px,4vw);top:50%;transform:translateY(-50%);width:min(500px,54vw);max-height:96vh;overflow:auto}
+#meny h1{font-size:clamp(32px,4.6vw,52px)}#meny h2{font-size:18px;margin:12px 0 6px}
+#farg button{width:44px;padding:0;border-radius:50%;background:var(--c)}#farg button[aria-pressed=true]{box-shadow:0 0 0 3px var(--natt),0 0 0 6px #fff}
+#styr{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:12px 0;font-size:16px}#styr b{white-space:nowrap}
+@media(max-width:700px){#meny{left:10px;right:10px;width:auto;top:auto;bottom:10px;transform:none;max-height:66vh;padding:14px 18px}}
+</style>
+<main id="meny" class="kort">
+ <h1>Galaxbyggarna</h1>
+ <p>Zombierna har slagit sönder tre galaxer! Stoppa dem, hitta delarna och bygg ihop galaxerna igen.</p>
+ <h2 id="gt">Galax</h2><div class="rad" id="gval" role="group" aria-labelledby="gt"></div>
+ <h2 id="nt">Hur svårt?</h2><div class="rad" id="nval" role="group" aria-labelledby="nt"></div>
+ <h2 id="ft">Rymddräkt</h2><div class="rad" id="farg" role="group" aria-labelledby="ft"></div>
+ <div id="styr"><b>Pilar eller WASD</b><span>flyga, gå och svänga</span><b>Mellanslag</b><span>upp, hoppa (håll in för raket)</span><b>Skift</b><span>ner</span><b>F eller musklick</b><span>skjuta</span><b>E</b><span>hoppa ut och in i skeppet</span></div>
+ <div class="rad"><button class="go" id="spela">Spela!</button><button id="om" hidden>Börja om från början</button></div>
+</main>
+<style>
+#ruta{position:fixed;inset:0;display:grid;place-items:center;padding:12px;overflow:auto}#ruta.ned{place-items:end center}#ruta .kort{width:min(520px,100%);text-align:center}#ruta h2{font-size:clamp(26px,4vw,38px)}#ruta .rad{justify-content:center;margin-top:12px}
+#bygge{position:fixed;inset:0;display:grid;place-items:center;background:#0b0524b0;padding:10px;overflow:auto}
+#bygge .kort{width:min(760px,100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px 22px}#bygge h2{font-size:clamp(22px,3.4vw,32px);grid-column:1/-1}
+#karta{position:relative;aspect-ratio:1;width:min(100%,62vh);border-radius:20px;background:radial-gradient(circle,#432a8c,#0e0628 72%)}#karta svg{position:absolute;inset:0;width:100%;height:100%}
+#karta button{position:absolute;width:21%;height:21%;min-height:0;padding:0;margin:-10.5%;background:#ffffff14;border-radius:20%}#karta button svg{position:static}
+#karta .fel{animation:sk .3s}@keyframes sk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#bitar{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}#bitar button{padding:6px;aspect-ratio:1}#bitar svg{width:100%;height:100%;display:block}#bitar button[aria-pressed=true]{background:#fff}
+#bsvar{min-height:2.8em}
+@media(max-width:560px){#bygge .kort{grid-template-columns:1fr;padding:14px}}
+</style>
+<div id="bygge" role="dialog" aria-modal="true" aria-label="Bygg galaxen" hidden><div class="kort"><h2>Bygg galaxen!</h2><div id="karta"></div><div><p id="btext"></p><div id="bitar"></div><div class="rad" style="margin-top:10px"><button id="vrid">Vrid biten</button><button id="but">Tillbaka</button></div><p id="bsvar" role="status"></p></div></div></div>
+<div id="ruta" role="dialog" aria-modal="true" hidden><div class="kort"><h2></h2><p></p><div class="rad"></div></div></div>
+<script src="three.min.js"></script>
+<script src="soft.js"></script>
+<script src="figurer.js"></script>
+<script src="galaxer.js"></script>
+<script src="spel.js"></script>
+</body>
+</html>
