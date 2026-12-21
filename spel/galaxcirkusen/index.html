@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<script src="../../vakt.js?v=229cdf1a" data-spel="galaxcirkusen"></script>
+<script src="../../vakt.js?v=0366ca8f" data-spel="galaxcirkusen"></script>
 <title>Galaxcirkusen</title>
 <meta name="claude:search" content="Galaxcirkusen är ett 3D-äventyrsspel på svenska för barn, som spelas med tangentbord i webbläsaren. Man styr en gubbe sedd bakifrån, hugger i berg, samlar material, bygger ett galaxskepp, flyger mellan planeter i två galaxer, gör monster snälla och går på cirkus med show och minispel. Färgglad lågpolygonstil med randiga cirkustält och stjärnhimmel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -289,7 +289,7 @@ function runP(dt){for(let i=ptcl.length;i--;){const p=ptcl[i];p.l-=dt;p.v.y-=12*
 const CONF=['#d92b2b','#ffc02e','#4fd0ee','#fff4d9','#2fb36d','#ff7ac0'];
 let tt;function toast(s,ms=2600){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>$('toast').style.opacity=0,ms)}
 function fade(f){$('veil').style.opacity=1;paused=true;setTimeout(()=>{paused=false;f();$('veil').style.opacity=0},380)}
-let TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+let TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
 function ui(k){$('count').classList.remove('stor');$('touch').hidden=!(TOUCH&&['world','fly','rope'].includes(k));$('tJump').hidden=$('tAct').hidden=k!=='world';if($('touch').hidden){joy.x=joy.y=0}document.body.classList.toggle('touch',TOUCH);$('goals').hidden=$('top').hidden=k!=='world';$('title').hidden=k!=='title';$('cap').hidden=k!=='show';$('bal').hidden=k!=='rope';$('count').hidden=k!=='fly'&&k!=='rope';$('prompt').hidden=true;$('toast').style.opacity=0}
 function panel(html,btns=[],onEsc){paused=true;for(const k in keys)keys[k]=0;joy.x=joy.y=0;const o=$('ov');o.innerHTML=`<div class="p" role="dialog">${html}<div class="row"></div></div>`;const r=o.querySelector('.p>.row:last-child');btns.forEach(([t,f],i)=>{const b=document.createElement('button');b.textContent=t;if(i)b.className='b2';b.onclick=()=>{close();f?.()};r.append(b)});o.hidden=false;o.esc=onEsc;(r.querySelector('button')||o.querySelector('button'))?.focus();return o}
 function close(){$('ov').hidden=true;paused=false;$('c').focus()}
@@ -525,7 +525,10 @@ function help(){panel(`<h2>Så spelar du</h2>${KEYS}<p>Följ den gula pilen till
  const hold=(id,code,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch{}if(!paused){keys[code]=1;f?.()}});const up=()=>keys[code]=0;b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('click',e=>e.preventDefault())};
  hold('tJump','Space',airJump);hold('tAct','KeyE',()=>{if(mode==='world')act()});
  $('touch').addEventListener('contextmenu',e=>e.preventDefault());
- addEventListener('touchstart',()=>{if(!TOUCH){TOUCH=true;ui(mode==='title'?'title':mode==='show'?'show':mode)}},{passive:true,once:true});
+ const pekUi=v=>{if(TOUCH!==v){TOUCH=v;ui(mode==='title'?'title':mode==='show'?'show':mode)}};
+ addEventListener('touchstart',()=>pekUi(true),{passive:true,capture:true});
+ addEventListener('keydown',e=>{if(e.isTrusted)pekUi(false)},true);
+ addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pekUi(false)},true);
  setInterval(()=>{if(mode==='world'&&W&&!$('touch').hidden){const t=W.near==='ship'?(!S.built[W.i]&&matsOk()?'Bygg':S.built[0]?'Flyg':'Hugg'):W.near==='tent'?'Gå in':'Hugg';if($('tAct').textContent!==t)$('tAct').textContent=t}},250)}
 
 /* ---------- Start ---------- */

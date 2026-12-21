@@ -202,11 +202,16 @@ function pekplatta(){
     b.addEventListener('pointerup', upp); b.addEventListener('pointercancel', upp); b.addEventListener('lostpointercapture', upp); }
   for(const t of ['mousedown','mouseup','click','touchstart','touchend','contextmenu']) p.addEventListener(t, e => { e.stopPropagation(); if(t === 'contextmenu' || t === 'touchstart') e.preventDefault(); }, {passive:false});
   // "dold": spelets menyer. Medan någon av dem syns döljs spaken, så att menyn går att trycka på.
-  let pek = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  // Spaken syns på mobil och surfplatta. På en dator (även med pekskärm) syns den först när man rör skärmen,
+  // och den försvinner igen när man använder tangentbordet eller musen.
+  let pek = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
   const syns = el => !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const koll = () => { let meny = false; try{ meny = !!cfg.dold && [...document.querySelectorAll(cfg.dold)].some(syns); }catch(e){}
     const dolj = !pek || meny; if(dolj && !p.hidden) slappAlla(); p.hidden = dolj; document.documentElement.classList.toggle('vakt-pek-pa', !dolj); };
-  addEventListener('touchstart', () => { pek = true; koll(); }, {passive:true, once:true});
+  addEventListener('touchstart', () => { if(!pek){ pek = true; koll(); } }, {passive:true, capture:true});
+  const bort = () => { if(pek){ pek = false; koll(); } };
+  addEventListener('keydown', e => { if(e.isTrusted) bort(); }, true);
+  addEventListener('pointerdown', e => { if(e.pointerType === 'mouse') bort(); }, true);
   koll(); setInterval(koll, 300);
 }
 function start(){
