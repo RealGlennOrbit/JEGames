@@ -23,6 +23,9 @@ Knappen **Byt** uppe till höger i portalen byter spelare. Varje spelare har egn
 ## Pekskärm
 Spel som bara styrs med tangentbord kan få en spak och knappar på mobil och surfplatta. Skriv `data-pek` på raden med `vakt.js`, till exempel `data-pek='{"styr":"pilar","knappar":[["Hoppa","Space"],["Använd","KeyE"]]}'`. `styr` är `pilar` eller `wasd`. Knapparnas koder är samma som tangenternas (`KeyF`, `Space`, `Enter`, `Escape`). Högst fyra knappar, den första blir störst. Lägg till `"dold":"#meny"` (en CSS-väljare) om spaken ska gömmas medan spelets egna menyer syns.
 
+## Figurkod
+För att byta till en spelare behövs spelarens hemliga figurkod: fyra av nio figurer. Den väljs första gången man byter till spelaren. Har barnet glömt den trycker en vuxen på **Glömt koden?** och skriver PIN-koden, eller nollställer koden under **För föräldrar → Spelare och speltid**. Den som spelar nu behöver ingen kod. Bara ett kontrollvärde av koden sparas i webbläsaren.
+
 ## Spel som inte visas i portalen
 Ta bort spelets rad i `spel.js` och skriv `data-olistad="ja"` på raden med `vakt.js`. Spelet öppnas då bara med sin adress. Kubvärlden är ett sådant: `https://jegames.bikupan.it/spel/kubvarlden/`.
 

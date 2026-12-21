@@ -69,6 +69,10 @@ dialog::backdrop{background:#20303fcc}
 .reserv{font-size:36px;font-weight:800;letter-spacing:2px;background:var(--himmel);border-radius:14px;text-align:center;padding:10px;margin:14px 0!important;user-select:all}
 .kort small{font-size:15px}
 .kort input.pin{letter-spacing:3px;font-size:22px}
+.fkod{display:flex;gap:10px;justify-content:center;margin:12px 0 14px}.fkod span{width:56px;height:56px;border-radius:14px;background:#eef2f5;display:grid;place-items:center;border:3px dashed #c3ccd4}.fkod span svg{width:40px;height:40px}
+.fkod span.fylld,.fkod span:has(svg){border-style:solid;border-color:#20303f}.fkod span.fylld::after{content:'';width:20px;height:20px;border-radius:50%;background:#20303f}
+.fknappar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:330px;margin:0 auto 6px}.fknappar button{aspect-ratio:1;min-height:0;padding:0;background:#eef2f5;display:grid;place-items:center;border-radius:18px}.fknappar svg{width:68%;height:68%}.fknappar button:active{transform:scale(.93)}
+.vem button small{font-weight:600;color:#4a5a68}
 .visa{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:16px;cursor:pointer}.visa input{width:22px;height:22px;margin:0}
 .vem{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
 .vem button{width:100%;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#eef2f5;font-size:20px;border:4px solid transparent}
@@ -79,7 +83,7 @@ dialog::backdrop{background:#20303fcc}
 @media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
 </style>
 <dialog id="ruta" aria-labelledby="rubrik"><div class="kort" id="kort"></div></dialog>
-<script src="vakt.js?v=bdd661d6"></script>
+<script src="vakt.js?v=229cdf1a"></script>
 <script src="spel.js?v=c94d26e1"></script>
 <script>
 {
@@ -105,16 +109,63 @@ function rita(){
 
 /* ---------- spelare ---------- */
 function visaVem(){ const a = V.aktiv(); $('#vemnamn').textContent = a.namn; $('#vem').style.setProperty('--p', a.farg); $('#vem').querySelector('.prick').style.background = a.farg; }
+// De nio figurerna i figurkoden. Ordningen får inte ändras, för koderna sparas som nummer.
+const FIG = [
+ ['Stjärna','#f5b800','<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/>'],
+ ['Hjärta','#e8453c','<path d="M12 21C5 15 2 11.5 2 7.5A5.3 5.3 0 0 1 12 5a5.3 5.3 0 0 1 10 2.5C22 11.5 19 15 12 21z"/>'],
+ ['Måne','#3b63d6','<path d="M15 2.5a9.5 9.5 0 1 0 6.5 15A8 8 0 0 1 15 2.5z"/>'],
+ ['Sol','#ff8a1f','<circle cx="12" cy="12" r="5"/><path stroke="#ff8a1f" stroke-width="2.4" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>'],
+ ['Blixt','#8e5bd6','<path d="M13.5 2L4 14h6.5L9.5 22 20 9.5h-6.5z"/>'],
+ ['Blomma','#e0569b','<circle cx="12" cy="6" r="3.6"/><circle cx="17.7" cy="10.2" r="3.6"/><circle cx="15.5" cy="17" r="3.6"/><circle cx="8.5" cy="17" r="3.6"/><circle cx="6.3" cy="10.2" r="3.6"/><circle cx="12" cy="12" r="3" fill="#ffd23f"/>'],
+ ['Fisk','#1a9aa3','<path d="M2.5 12c3.5-5.5 10-6.5 14-3L21.5 6v12l-5-3c-4 3.5-10.5 2.5-14-3z"/><circle cx="7.5" cy="11" r="1.3" fill="#fff"/>'],
+ ['Träd','#24a148','<path d="M12 1.5l7 9h-3.5l4.5 6.5H4l4.5-6.5H5z"/><rect x="10.5" y="17" width="3" height="5" fill="#7a4a2a"/>'],
+ ['Svamp','#d92b2b','<path d="M2.5 12.5a9.5 7.5 0 0 1 19 0z"/><rect x="9" y="12.5" width="6" height="8" rx="2" fill="#f3e6d0"/><circle cx="8" cy="8.5" r="1.4" fill="#fff"/><circle cx="15" cy="7.5" r="1.6" fill="#fff"/>']];
+const figSvg = i => `<svg viewBox="0 0 24 24" fill="${FIG[i][1]}" aria-hidden="true">${FIG[i][2]}</svg>`;
+// Visar nio figurknappar. När fyra är valda anropas klar(koden, felrad, rensa).
+function figurkod(titel, text, {visas = false, klar, extra = []}){
+  let seq = []; const rad = el('div', {className:'fkod', ariaLive:'polite'}), fel = el('p', {className:'fel', role:'alert'});
+  const ritaRad = () => { rad.replaceChildren(...[0, 1, 2, 3].map(i => { const s = el('span', {className:i < seq.length && !visas ? 'fylld' : ''}); if(i < seq.length && visas) s.innerHTML = figSvg(seq[i]); return s; }));
+    rad.setAttribute('aria-label', `${seq.length} av 4 figurer`); };
+  const knappar = FIG.map((f, i) => { const b = el('button', {type:'button', ariaLabel:f[0], onclick(){ if(seq.length >= 4) return; seq.push(i); ritaRad();
+    if(seq.length === 4) setTimeout(() => { const s = seq; seq = []; klar(s, fel, ritaRad); }, 220); }}); b.innerHTML = figSvg(i); return b; });
+  ritaRad();
+  visa(topp(titel), el('p', {textContent:text}), rad, el('div', {className:'fknappar'}, ...knappar), fel,
+    el('div', {className:'knappar'}, el('button', {type:'button', textContent:'Sudda', onclick(){ seq.pop(); ritaRad(); }}), ...extra));
+  knappar[0].focus();
+}
+async function bytTill(id){
+  try{ const f = await V.byt(id); visaVem(); if(f) return visa(topp('Klart, men …'), el('p', {textContent:'Allt fick inte plats i webbläsaren. Något spel kan ha börjat om.'})); ruta.close(); }
+  catch(e){ visa(topp('Det gick inte'), el('p', {textContent:'Det gick inte att byta spelare i den här webbläsaren.'})); }
+}
+function loggaIn(p){
+  if(!V.harKod(p.id)) return skapaKod(p, () => bytTill(p.id));
+  figurkod(`Hej ${p.namn}!`, 'Tryck på din hemliga figurkod.', {klar(s, fel, rensa){
+      const x = V.provaKod(p.id, s); if(x === 'ok') return bytTill(p.id);
+      fel.textContent = x === 'fel' ? 'Fel kod. Försök igen!' : `Vänta ${x} sekunder och försök igen.`; rensa(); },
+    extra:[el('button', {type:'button', textContent:'Glömt koden?', onclick:() => glomt(p)}), el('button', {type:'button', textContent:'Tillbaka', onclick:valjSpelare})]});
+}
+function skapaKod(p, sedan){
+  figurkod(`${p.namn}, välj en hemlig kod`, 'Tryck på fyra figurer och kom ihåg dem. Koden behövs när du byter till dig själv.', {visas:true, klar(s){
+    figurkod('Samma kod en gång till', 'Tryck på samma fyra figurer igen.', {visas:true, klar(t, fel){
+      if(t.join() !== s.join()){ fel.textContent = 'Det blev inte samma. Vi börjar om!'; return setTimeout(() => skapaKod(p, sedan), 1400); }
+      V.sattKod(p.id, t); sedan(); }}); },
+    extra:[el('button', {type:'button', textContent:'Tillbaka', onclick:valjSpelare})]});
+}
+// glömd figurkod: en vuxen skriver PIN-koden, sedan väljer barnet en ny figurkod
+function glomt(p){
+  if(!V.las().pin) return visa(topp('Glömt koden?'), el('p', {textContent:'Be en vuxen öppna För föräldrar, välja en PIN-kod och nollställa figurkoden under Spelare och speltid.'}), el('button', {type:'button', textContent:'Tillbaka', onclick:valjSpelare}));
+  const fel = el('p', {className:'fel', role:'alert'}), f = el('form', {}, pinfalt('gpin', 'En vuxen skriver PIN-koden'), fel, el('button', {className:'ja', textContent:'Välj en ny figurkod'}));
+  f.onsubmit = e => { e.preventDefault(); const s = V.prova(siffror('gpin')); $('#gpin').rensa();
+    if(s !== 'ok' && s !== 'reserv') return fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`;
+    V.nollaKod(p.id); skapaKod(p, () => bytTill(p.id)); };
+  visa(topp('Glömt koden?'), el('p', {textContent:`En vuxen skriver PIN-koden. Sedan får ${p.namn} välja en ny figurkod. Inget sparat försvinner.`}), f, el('button', {type:'button', textContent:'Tillbaka', onclick:() => loggaIn(p)})); $('#gpin').focus();
+}
 function valjSpelare(){
-  const a = V.aktiv(), l = V.spelare(), fel = el('p', {className:'fel', role:'alert'});
+  const a = V.aktiv(), l = V.spelare();
   const kort = l.map(p => { const pr = el('span', {className:'prick'}); pr.style.background = p.farg;
-    return el('li', {}, el('button', {type:'button', ariaPressed:String(p.id === a.id), onclick: async () => {
-      if(p.id === a.id) return ruta.close();
-      fel.textContent = 'Byter …';
-      try{ const f = await V.byt(p.id); if(f) { fel.textContent = 'Allt fick inte plats i webbläsaren. Något spel kan ha börjat om.'; visaVem(); return; } ruta.close(); }
-      catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } }}, pr, el('b', {textContent:p.namn}))); });
+    return el('li', {}, el('button', {type:'button', ariaPressed:String(p.id === a.id), onclick:() => p.id === a.id ? ruta.close() : loggaIn(p)}, pr, el('b', {textContent:p.namn}), el('small', {textContent:p.id === a.id ? 'Spelar nu' : V.harKod(p.id) ? 'Har figurkod' : 'Välj figurkod'}))); });
   if(l.length < V.MAXP) kort.push(el('li', {}, el('button', {type:'button', className:'ny', textContent:'+ Ny spelare', onclick:() => nySpelareRuta()})));
-  visa(topp('Vem spelar?'), el('p', {textContent:'Varje spelare har sina egna sparade spel och sin egen speltid. Stäng andra flikar med spel innan du byter.'}), el('ul', {className:'vem'}, ...kort), fel);
+  visa(topp('Vem spelar?'), el('p', {textContent:'Varje spelare har sina egna spel, sin egen speltid och en hemlig figurkod. Stäng andra flikar med spel innan du byter.'}), el('ul', {className:'vem'}, ...kort));
   const f = kort.find(li => li.querySelector('[aria-pressed=true]')); if(f) f.querySelector('button').focus();
 }
 function nySpelareRuta(sedan){
@@ -124,7 +175,7 @@ function nySpelareRuta(sedan){
     if($('#nypin')){ const s = V.prova(siffror('nypin')); $('#nypin').rensa(); if(s !== 'ok' && s !== 'reserv') return fel.textContent = s === 'fel' ? 'Fel PIN-kod.' : `Vänta ${s} sekunder och försök igen.`; }
     const id = V.nySpelare(n); if(!id) return fel.textContent = 'Det får vara högst ' + V.MAXP + ' spelare.';
     if(sedan) return sedan();
-    try{ await V.byt(id); ruta.close(); }catch(e){ fel.textContent = 'Det gick inte att byta spelare i den här webbläsaren.'; } };
+    skapaKod({id, namn:n}, () => bytTill(id)); };
   visa(topp('Ny spelare'), el('p', {textContent:'Den nya spelaren börjar från början i alla spel och får samma speltid som den som spelar nu. Tiden ändras under För föräldrar.'}), f); $('#nyttnamn').focus();
 }
 $('#vem').onclick = () => { try{ valjSpelare(); }catch(e){ oops(e); } };
@@ -168,9 +219,10 @@ function spelarRad(p){
   const valj = (t, nyckel, tider) => { const s = el('select', {onchange(){ V.satt(p.id, nyckel, this.value); upp(); rita(); }}, el('option', {value:0, textContent:'Ingen gräns'}), ...tider.map(m => el('option', {value:m, textContent:V.text(m*60)})));
     s.value = g[nyckel]; if(s.value != g[nyckel]) s.append(el('option', {value:g[nyckel], textContent:V.text(g[nyckel]*60), selected:true})); return el('label', {className:'f'}, t, s); };
   const noll = el('button', {type:'button', textContent:'Nollställ spelad tid', onclick(){ V.nollstall(p.id); upp(); rita(); }});
+  const kod = el('button', {type:'button', textContent:'Nollställ figurkod', hidden:!V.harKod(p.id), onclick(){ V.nollaKod(p.id); this.hidden = true; kodinfo.textContent = `${p.namn} väljer en ny figurkod nästa gång.`; }}), kodinfo = el('p', {className:'anv', role:'status'});
   upp();
   return el('div', {className:'pkort'}, el('div', {className:'prow'}, pr, el('input', {maxLength:12, autocomplete:'off', value:p.namn, ariaLabel:'Namn', onchange(){ V.dopa(p.id, this.value); visaVem(); }}), ta),
-    el('div', {className:'tva'}, valj('Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('Högst per vecka, mån–sön', 'perVecka', [60,120,180,300,420,600,840])), info, el('div', {className:'knappar'}, extra, noll));
+    el('div', {className:'tva'}, valj('Högst per dag', 'perDag', [15,30,45,60,90,120,180]), valj('Högst per vecka, mån–sön', 'perVecka', [60,120,180,300,420,600,840])), info, el('div', {className:'knappar'}, extra, noll, kod), kodinfo);
 }
 // Om webbläsaren har en gammal kopia av vakt.js passar den inte ihop med sidan. Säg till och ladda om.
 function oops(e){ console.error(e); visa(topp('Sidan behöver laddas om'), el('p', {textContent:'Portalen har nyss uppdaterats och webbläsaren har kvar en gammal del av den. Tryck på knappen, så fungerar det igen. Inget sparat försvinner.'}),
@@ -185,7 +237,7 @@ function ritaInstallningar(){
     vaxel('v-nya', d.nya !== false, p => V.andra(d => { for(const s of SPEL) if(!(s.id in d.val)) d.val[s.id] = d.nya !== false; d.nya = p; })));
   const namn = (i, t) => el('label', {className:'f'}, t, el('input', {id:'namn' + i, maxLength:12, autocomplete:'off', value:V.rensa((d.figurer || [])[i]), placeholder:V.FIGURER[i], oninput(){ const v = V.rensa(this.value); V.andra(d => { d.figurer = [0, 1].map(n => n === i ? v : V.rensa((d.figurer || [])[n])); }); }}));
   visa(topp('För föräldrar'), el('h3', {textContent:'Spel som visas'}), ...spel, ...(skolspel.length ? [el('h3', {textContent:'Skolspel som visas'}), ...skolspel] : []), nya,
-    el('h3', {textContent:'Spelare och speltid'}), el('p', {textContent:'Varje spelare har sin egen speltid. Tiden gäller alla spel tillsammans. Den som spelar nu kan inte tas bort.'}), ...V.spelare().map(spelarRad),
+    el('h3', {textContent:'Spelare och speltid'}), el('p', {textContent:'Varje spelare har sin egen speltid. Tiden gäller alla spel tillsammans. Den som spelar nu kan inte tas bort. Har ett barn glömt sin figurkod: tryck på Nollställ figurkod, så väljer barnet en ny nästa gång.'}), ...V.spelare().map(spelarRad),
     V.spelare().length < V.MAXP ? el('button', {type:'button', textContent:'+ Ny spelare', onclick:() => nySpelareRuta(installningar)}) : '',
     el('h3', {textContent:'Tvillingarnas namn'}), el('p', {textContent:'Namnen visas i Tvillingarna och Templens skatt, Biblioteksäventyret och Underverkens gåtor. De sparas bara i den här webbläsaren.'}), el('div', {className:'tva'}, namn(0, 'Röd keps'), namn(1, 'Gul keps')),
     el('h3', {textContent:'PIN-kod'}), el('button', {type:'button', textContent:'Byt PIN-kod', onclick:() => valjPin('Byt PIN-kod', 'Du får också en ny reservkod.', installningar)}),

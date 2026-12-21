@@ -76,7 +76,17 @@ function nySpelare(namn){ const l = spelare(); if(l.length >= MAXP) return null;
   const fri = [...PFARG.keys()].find(i => !las().spelare.some(p => +p.farg === i)) ?? l.length;
   andra(d => { const a = tidFor(d, d.aktiv); d.spelare.push({id, namn:rensa(namn) || 'Spelare ' + (l.length + 1), farg:fri}); Object.assign(tidFor(d, id), {perDag:a.perDag, perVecka:a.perVecka}); }); return id; }
 const dopa = (id, namn) => andra(d => { const p = d.spelare.find(p => p.id === id); if(p) p.namn = rensa(namn) || p.namn; });
-async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); if(d.tid) delete d.tid[id]; }); await radera(id); return true; }
+// Figurkod: varje spelare har en hemlig kod av fyra figurer (0–8). Bara ett kontrollvärde sparas, aldrig själva koden.
+const harKod = id => !!obj(las().koder)[id];
+function sattKod(id, seq){ andra(d => { d.koder = obj(d.koder); const s = slump(8, 'abcdefgh0123456789'); d.koder[id] = {s, h:hash(s + seq.join(','))}; d.kodfel = obj(d.kodfel); delete d.kodfel[id]; }); }
+// svarar 'ok', 'fel' eller antal sekunder att vänta (efter fem fel i rad)
+function provaKod(id, seq){ const d = las(), k = obj(d.koder)[id], f = obj(obj(d.kodfel)[id]), nu = Date.now();
+  if(!k) return 'ok'; if(f.vanta > nu) return Math.ceil((f.vanta - nu)/1000);
+  const ok = hash(k.s + seq.join(',')) === k.h;
+  let las5 = false; andra(d => { d.kodfel = obj(d.kodfel); const g = d.kodfel[id] = obj(d.kodfel[id]); g.n = ok ? 0 : (g.n || 0) + 1; if(g.n >= 5){ g.n = 0; g.vanta = nu + 30000; las5 = true; } });
+  return ok ? 'ok' : las5 ? 30 : 'fel'; }
+const nollaKod = id => andra(d => { d.koder = obj(d.koder); delete d.koder[id]; d.kodfel = obj(d.kodfel); delete d.kodfel[id]; });
+async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); if(d.tid) delete d.tid[id]; if(d.koder) delete d.koder[id]; }); await radera(id); return true; }
 async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().some(p => p.id === id)) return;
   const nu = {}; for(const k of lsNycklar()) nu[k] = localStorage.getItem(k);
   const ny = (await hamta(id)) || {};
@@ -105,7 +115,7 @@ function maska(i, bara){             // bara = 'siffror' för nya PIN-koder, ann
   return i; }
 const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
 spelare();
-window.VAKT = {maska, grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+window.VAKT = {harKod, sattKod, provaKod, nollaKod, maska, grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
 if(!id) return;
 
 /* ---------- inne i ett spel ---------- */
