@@ -20,6 +20,9 @@ Raden ger spelet husknappen, speltiden och kontrollen av föräldrarnas val.
 ## Spelare
 Knappen **Byt** uppe till höger i portalen byter spelare. Varje spelare har egna sparade spel i alla spel, även i nya spel som läggs till. Den som spelar nu har sina spel i `localStorage` som vanligt, de andra spelarnas spel ligger i webbläsarens IndexedDB. Byt namn eller ta bort spelare under **För föräldrar**. Varje spelare har också egen speltid, som ställs in under **För föräldrar**. En ny spelare får samma gräns som den som spelar nu. Om en PIN-kod finns måste en vuxen skriva den för att skapa en ny spelare. PIN-koden och tvillingarnas namn gäller alla spelare.
 
+## Pekskärm
+Spel som bara styrs med tangentbord kan få en spak och knappar på mobil och surfplatta. Skriv `data-pek` på raden med `vakt.js`, till exempel `data-pek='{"styr":"pilar","knappar":[["Hoppa","Space"],["Använd","KeyE"]]}'`. `styr` är `pilar` eller `wasd`. Knapparnas koder är samma som tangenternas (`KeyF`, `Space`, `Enter`, `Escape`). Högst fyra knappar, den första blir störst. Lägg till `"dold":"#meny"` (en CSS-väljare) om spaken ska gömmas medan spelets egna menyer syns.
+
 ## Spel som inte visas i portalen
 Ta bort spelets rad i `spel.js` och skriv `data-olistad="ja"` på raden med `vakt.js`. Spelet öppnas då bara med sin adress. Kubvärlden är ett sådant: `https://jegames.bikupan.it/spel/kubvarlden/`.
 

@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<script src="../../vakt.js?v=31819943" data-spel="galaxcirkusen"></script>
+<script src="../../vakt.js?v=bdd661d6" data-spel="galaxcirkusen"></script>
 <title>Galaxcirkusen</title>
 <meta name="claude:search" content="Galaxcirkusen är ett 3D-äventyrsspel på svenska för barn, som spelas med tangentbord i webbläsaren. Man styr en gubbe sedd bakifrån, hugger i berg, samlar material, bygger ett galaxskepp, flyger mellan planeter i två galaxer, gör monster snälla och går på cirkus med show och minispel. Färgglad lågpolygonstil med randiga cirkustält och stjärnhimmel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,6 +56,18 @@ button.b2{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cdbb92}
 #bal{position:fixed;left:50%;top:24px;transform:translateX(-50%);width:min(440px,80vw);height:30px;border-radius:15px;background:linear-gradient(90deg,#d92b2b 0 15%,#ffc02e 15% 32%,#2fb36d 32% 68%,#ffc02e 68% 85%,#d92b2b 85%);border:4px solid var(--cream)}
 #bal i{position:absolute;top:-10px;width:12px;height:42px;margin-left:-6px;background:var(--ink);border:3px solid #fff;border-radius:7px}
 #count{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--cream);border-radius:14px;padding:8px 22px;font:400 24px "Titan One",sans-serif}
+.touch #c{touch-action:none}
+#touch{position:fixed;inset:auto 0 0 0;height:0;touch-action:none;-webkit-touch-callout:none}
+#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(70px,calc(env(safe-area-inset-bottom) + 58px));width:136px;height:136px;border-radius:50%;background:#fff4d955;border:4px solid #fff4d9cc;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0005;pointer-events:none}
+#touch button{position:fixed;width:84px;height:84px;padding:0;border-radius:50%;font-size:17px;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tAct{right:max(22px,env(safe-area-inset-right));bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));width:96px!important;height:96px!important;font-size:19px!important}
+#tJump{right:max(132px,calc(env(safe-area-inset-right) + 132px));bottom:max(46px,calc(env(safe-area-inset-bottom) + 34px));background:#fff;color:var(--ink);box-shadow:0 5px 0 #cdbb92}
+.touch #prompt{bottom:auto;top:max(84px,env(safe-area-inset-top));font-size:17px;padding:8px 14px}
+@media(max-width:640px){.touch #prompt{top:auto;bottom:230px}}
+.touch #prompt kbd{display:none}
+@media(max-width:640px){#goals{top:84px}}
+@media(max-height:520px){.touch #goals{width:190px;font-size:13px}.touch #goals h2{font-size:15px;padding:6px 10px}.touch #goals ul{padding:4px 10px 6px}.touch #goals li{padding:0;gap:6px}#joy{left:max(72px,env(safe-area-inset-left));bottom:16px;width:120px;height:120px}#tAct{bottom:28px}#tJump{bottom:16px}.touch #prompt{top:auto;bottom:16px;left:50%}}
 @media(max-width:640px){.her{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr}#goals{width:200px;font-size:15px}#ov .p{padding:18px}#ov h2{font-size:27px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -70,6 +82,7 @@ button.b2{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cdbb92}
 <div id="cap" hidden><span></span><button class="b2" id="skip">Hoppa över</button></div>
 <div id="toast" role="status" style="opacity:0"></div>
 <div id="title"><h1>Galaxcirkusen</h1><p id="tp">Hugg i bergen, bygg ett galaxskepp och gör monstren snälla igen. Laddar spelet…</p><div class="row" id="tb" style="margin:0"></div></div>
+<div id="touch" hidden><div id="joy" aria-label="Spak för att gå"><i></i></div><button id="tJump" aria-label="Hoppa">Hoppa</button><button id="tAct" aria-label="Hugga eller använda">Hugg</button></div>
 <div id="ov" hidden></div>
 <div id="veil"></div>
 
@@ -209,15 +222,17 @@ function makeTent(s=1){
 /* ---------- Gemensamt läge ---------- */
 let mode='title',sc=null,tick=()=>{},time=0,paused=false;
 const keys={},ptcl=[];
-const ax=()=>[(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0)];
+const joy={x:0,y:0};                          // spaken på pekskärmar, -1 till 1
+const ax=()=>[clamp((keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+joy.x,-1,1),clamp((keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0)+joy.y,-1,1)];
 function setScene(s,f,snr=0){if(sc)dispose(sc);ptcl.length=0;sc=s;tick=f;song=snr}
 function puff(p,c,n=10,v=5,up=4,size=.16){for(let i=0;i<n;i++){const o=m(sc,i%2?'oct':'box',Array.isArray(c)?c[i%c.length]:c,[p.x,p.y,p.z],size*(.6+R()));o.castShadow=false;ptcl.push({o,v:new T.Vector3((R()-.5)*v*2,R()*up+1,(R()-.5)*v*2),l:.6+R()*.7})}}
 function runP(dt){for(let i=ptcl.length;i--;){const p=ptcl[i];p.l-=dt;p.v.y-=12*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.x+=dt*6;if(p.l<.3)p.o.scale.multiplyScalar(.88);if(p.l<=0){sc.remove(p.o);ptcl.splice(i,1)}}}
 const CONF=['#d92b2b','#ffc02e','#4fd0ee','#fff4d9','#2fb36d','#ff7ac0'];
 let tt;function toast(s,ms=2600){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>$('toast').style.opacity=0,ms)}
 function fade(f){$('veil').style.opacity=1;paused=true;setTimeout(()=>{paused=false;f();$('veil').style.opacity=0},380)}
-function ui(k){$('goals').hidden=$('top').hidden=k!=='world';$('title').hidden=k!=='title';$('cap').hidden=k!=='show';$('bal').hidden=k!=='rope';$('count').hidden=k!=='fly'&&k!=='rope';$('prompt').hidden=true;$('toast').style.opacity=0}
-function panel(html,btns=[],onEsc){paused=true;for(const k in keys)keys[k]=0;const o=$('ov');o.innerHTML=`<div class="p" role="dialog">${html}<div class="row"></div></div>`;const r=o.querySelector('.p>.row:last-child');btns.forEach(([t,f],i)=>{const b=document.createElement('button');b.textContent=t;if(i)b.className='b2';b.onclick=()=>{close();f?.()};r.append(b)});o.hidden=false;o.esc=onEsc;(r.querySelector('button')||o.querySelector('button'))?.focus();return o}
+let TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+function ui(k){$('touch').hidden=!(TOUCH&&['world','fly','rope'].includes(k));$('tJump').hidden=$('tAct').hidden=k!=='world';if($('touch').hidden){joy.x=joy.y=0}document.body.classList.toggle('touch',TOUCH);$('goals').hidden=$('top').hidden=k!=='world';$('title').hidden=k!=='title';$('cap').hidden=k!=='show';$('bal').hidden=k!=='rope';$('count').hidden=k!=='fly'&&k!=='rope';$('prompt').hidden=true;$('toast').style.opacity=0}
+function panel(html,btns=[],onEsc){paused=true;for(const k in keys)keys[k]=0;joy.x=joy.y=0;const o=$('ov');o.innerHTML=`<div class="p" role="dialog">${html}<div class="row"></div></div>`;const r=o.querySelector('.p>.row:last-child');btns.forEach(([t,f],i)=>{const b=document.createElement('button');b.textContent=t;if(i)b.className='b2';b.onclick=()=>{close();f?.()};r.append(b)});o.hidden=false;o.esc=onEsc;(r.querySelector('button')||o.querySelector('button'))?.focus();return o}
 function close(){$('ov').hidden=true;paused=false;$('c').focus()}
 const prompt=(k,s)=>{const p=$('prompt');if(!s){p.hidden=true;return}const h=(k?`<kbd>${k}</kbd>`:'')+s;if(p._h!==h){p.innerHTML=h;p._h=h}p.hidden=false};
 
@@ -420,8 +435,21 @@ $('c').addEventListener('pointerdown',e=>{audio();$('c').focus();if(mode!=='worl
 $('c').addEventListener('pointermove',e=>{if(!W?.drag)return;const dx=e.clientX-W.drag.x,dy=e.clientY-W.drag.y;W.drag.d+=Math.abs(dx)+Math.abs(dy);W.cy-=dx*.006;W.cp=clamp(W.cp+dy*.004,.05,1.1);W.drag.x=e.clientX;W.drag.y=e.clientY});
 $('c').addEventListener('pointerup',()=>{if(W?.drag){if(W.drag.d<8&&!paused&&mode==='world')act();W.drag=null}});$('c').addEventListener('pointercancel',()=>{if(W)W.drag=null});
 $('bs').onclick=e=>{mute=!mute;e.target.textContent='Ljud: '+(mute?'av':'på');$('c').focus()};$('bh').onclick=()=>help();$('skip').onclick=()=>{endShow?.();};
-const KEYS='<div class="keys"><b>Pilar / WASD</b><span>Gå och styra</span><b>E eller klick</b><span>Hugga, slå, gå in, bygga och flyga</span><b>Mellanslag</b><span>Hoppa</span><b>Dra med musen</b><span>Titta runt</span></div>';
+const KEYS=(TOUCH?'<div class="keys"><b>Spaken</b><span>Gå och styra (nere till vänster)</span><b>Hugg</b><span>Hugga, slå, gå in, bygga och flyga</span><b>Hoppa</b><span>Hoppa</span><b>Dra med fingret</b><span>Titta runt</span></div><p>Med tangentbord:</p>':'')+'<div class="keys"><b>Pilar / WASD</b><span>Gå och styra</span><b>E eller klick</b><span>Hugga, slå, gå in, bygga och flyga</span><b>Mellanslag</b><span>Hoppa</span><b>Dra med musen</b><span>Titta runt</span></div>';
 function help(){panel(`<h2>Så spelar du</h2>${KEYS}<p>Följ den gula pilen till nästa sak att göra. Slå på arga monster, så blir de snälla. Spelet sparas i den här webbläsaren.</p>`,[['Spela vidare'],['Börja om från början',()=>panel('<h2>Vill du börja om?</h2><p>Allt du har samlat försvinner.</p>',[['Nej, fortsätt spela'],['Ja, börja om',()=>{S=fresh();save();pick('Välj din gubbe',()=>enter(0))}]],()=>{})]],()=>{})}
+
+/* ---------- Pekskärm: spak och knappar ---------- */
+{const jb=$('joy'),kn=jb.firstElementChild;let jid=null;
+ const mv=e=>{const r=jb.getBoundingClientRect(),R=r.width/2,dx=e.clientX-r.left-R,dy=e.clientY-r.top-R,l=Math.hypot(dx,dy)||1,k=Math.min(1,l/R);
+  let x=dx/l*k,y=-dy/l*k;if(k<.18)x=y=0;joy.x=x;joy.y=y;kn.style.transform=`translate(${dx/l*k*R*.62}px,${dy/l*k*R*.62}px)`};
+ const slut=e=>{if(e.pointerId!==jid)return;jid=null;joy.x=joy.y=0;kn.style.transform=''};
+ jb.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(paused)return;jid=e.pointerId;try{jb.setPointerCapture(jid)}catch{}mv(e)});
+ jb.addEventListener('pointermove',e=>{if(e.pointerId===jid)mv(e)});jb.addEventListener('pointerup',slut);jb.addEventListener('pointercancel',slut);
+ const hold=(id,code,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch{}if(!paused){keys[code]=1;f?.()}});const up=()=>keys[code]=0;b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('click',e=>e.preventDefault())};
+ hold('tJump','Space');hold('tAct','KeyE',()=>{if(mode==='world')act()});
+ $('touch').addEventListener('contextmenu',e=>e.preventDefault());
+ addEventListener('touchstart',()=>{if(!TOUCH){TOUCH=true;ui(mode==='title'?'title':mode==='show'?'show':mode)}},{passive:true,once:true});
+ setInterval(()=>{if(mode==='world'&&W&&!$('touch').hidden){const t=W.near==='ship'?(!S.built[W.i]&&matsOk()?'Bygg':S.built[0]?'Flyg':'Hugg'):W.near==='tent'?'Gå in':'Hugg';if($('tAct').textContent!==t)$('tAct').textContent=t}},250)}
 
 /* ---------- Start ---------- */
 function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?72:58;cam.updateProjectionMatrix()}addEventListener('resize',size);

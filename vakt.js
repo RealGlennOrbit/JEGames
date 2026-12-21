@@ -129,6 +129,7 @@ for(const t of ['keydown','keypress']) addEventListener(t, e => {
 }, true);
 const spola = () => { if(osparat > 0){ const s = osparat; osparat = 0; lagg(s, minSpelare); } };
 function visa(html, l){
+  slappAlla();
   if(!fryst) dispatchEvent(new Event('pagehide'));                                  // spelen sparar när de får den här signalen
   fryst = true; lage = l; dispatchEvent(new Event('blur'));
   try{ if(document.pointerLockElement) document.exitPointerLock(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
@@ -157,6 +158,47 @@ function tick(){ const nu = performance.now(), dt = Math.min(5, (nu - sist)/1000
   const k = kvar() - osparat; if(k === Infinity) return;
   if(k <= 0) return slut();
   for(const m of [1, 5]) if(k <= m*60){ if(!sagt[m]){ sagt = {...sagt, [m]:1, 5:1}; if(k > (m - 1)*60 + 5) lapp(m === 1 ? '1 minut kvar att spela' : `${Math.ceil(k/60)} minuter kvar att spela`); } break; } }
+/* ---------- pekskärm: spak och knappar som låtsas vara tangentbordet ----------
+   Slås på med data-pek på raden med vakt.js, till exempel
+   data-pek='{"styr":"pilar","knappar":[["Hoppa","Space"],["Använd","KeyE"]],"dold":"#meny"}'
+   styr: "pilar" eller "wasd". dold: CSS-väljare för spelets menyer, då göms spaken medan de syns. */
+const KODER = {ArrowUp:[38,'ArrowUp'], ArrowDown:[40,'ArrowDown'], ArrowLeft:[37,'ArrowLeft'], ArrowRight:[39,'ArrowRight'], Space:[32,' '], Enter:[13,'Enter'], Escape:[27,'Escape'], Tab:[9,'Tab'], ShiftLeft:[16,'Shift']};
+const tangent = c => KODER[c] || (/^Key[A-Z]$/.test(c) ? [c.charCodeAt(3), c[3].toLowerCase()] : /^Digit\d$/.test(c) ? [48 + +c[5], c[5]] : [0, c]);
+const nere = new Set();
+function skicka(typ, c){ const [kc, key] = tangent(c), e = new KeyboardEvent(typ, {key, code:c, bubbles:true, cancelable:true});
+  for(const p of ['keyCode', 'which']) try{ Object.defineProperty(e, p, {get: () => kc}); }catch(x){}
+  document.body.dispatchEvent(e); }
+const tryck = c => { if(fryst || nere.has(c)) return; nere.add(c); skicka('keydown', c); };
+const slapp = c => { if(!nere.delete(c)) return; skicka('keyup', c); };
+const slappAlla = () => [...nere].forEach(slapp);
+function pekplatta(){
+  let cfg; try{ cfg = JSON.parse(tagg.dataset.pek || 'null'); }catch(e){ cfg = null; } if(!cfg) return;
+  const R = cfg.styr === 'wasd' ? {u:'KeyW', d:'KeyS', l:'KeyA', r:'KeyD'} : {u:'ArrowUp', d:'ArrowDown', l:'ArrowLeft', r:'ArrowRight'};
+  const p = document.createElement('div'); p.className = 'vakt-pek'; p.hidden = true;
+  p.innerHTML = `<div class="vakt-spak" aria-label="Spak"><i></i></div><div class="vakt-knappar">${(cfg.knappar || []).slice(0, 4).map((k, i) => `<button type="button" tabindex="-1" class="${i ? '' : 'stor'}" data-k="${String(k[1]).replace(/\W/g, '')}">${String(k[0]).replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
+  document.body.append(p);
+  const sp = p.querySelector('.vakt-spak'), kn = sp.firstElementChild; let id = null;
+  const flytta = e => { const r = sp.getBoundingClientRect(), H = r.width / 2, dx = e.clientX - r.left - H, dy = e.clientY - r.top - H, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / H), x = dx / l * k, y = dy / l * k;
+    kn.style.transform = `translate(${x * H * .6}px,${y * H * .6}px)`;
+    const vill = {u:y < -.42, d:y > .42, l:x < -.42, r:x > .42};
+    for(const q in R) vill[q] ? tryck(R[q]) : slapp(R[q]); };
+  const sluta = e => { if(e.pointerId !== id) return; id = null; kn.style.transform = ''; for(const q in R) slapp(R[q]); };
+  sp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; try{ sp.setPointerCapture(id); }catch(x){} flytta(e); });
+  sp.addEventListener('pointermove', e => { if(e.pointerId === id) flytta(e); });
+  sp.addEventListener('pointerup', sluta); sp.addEventListener('pointercancel', sluta);
+  for(const b of p.querySelectorAll('button')){ const c = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try{ b.setPointerCapture(e.pointerId); }catch(x){} b.classList.add('nere'); tryck(c); });
+    const upp = () => { b.classList.remove('nere'); slapp(c); };
+    b.addEventListener('pointerup', upp); b.addEventListener('pointercancel', upp); b.addEventListener('lostpointercapture', upp); }
+  for(const t of ['mousedown','mouseup','click','touchstart','touchend','contextmenu']) p.addEventListener(t, e => { e.stopPropagation(); if(t === 'contextmenu' || t === 'touchstart') e.preventDefault(); }, {passive:false});
+  // "dold": spelets menyer. Medan någon av dem syns döljs spaken, så att menyn går att trycka på.
+  let pek = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const syns = el => !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const koll = () => { let meny = false; try{ meny = !!cfg.dold && [...document.querySelectorAll(cfg.dold)].some(syns); }catch(e){}
+    const dolj = !pek || meny; if(dolj && !p.hidden) slappAlla(); p.hidden = dolj; document.documentElement.classList.toggle('vakt-pek-pa', !dolj); };
+  addEventListener('touchstart', () => { pek = true; koll(); }, {passive:true, once:true});
+  koll(); setInterval(koll, 300);
+}
 function start(){
   const s = document.createElement('style');
   s.textContent = `.vakt-hem{position:fixed;z-index:2147483000;left:10px;bottom:10px;width:46px;height:46px;min-width:0;min-height:0;padding:0;margin:0;border:3px solid #fff;border-radius:14px;background:#20303f;cursor:pointer;opacity:.75;display:grid;place-items:center;box-shadow:none;transform:none}
@@ -170,6 +212,12 @@ function start(){
 .vakt-kort .vakt-ja{background:#ffd23f}.vakt-kort button:focus-visible,.vakt-kort input:focus-visible{outline:4px solid #1f7fc4;outline-offset:2px}
 .vakt-kort input{letter-spacing:3px}.vakt-kort label{display:block;text-align:left;font-size:17px;margin-top:14px;color:#20303f}.vakt-kort input{display:block;width:100%;min-height:50px;margin-top:4px;padding:6px 14px;border:2px solid #7b8b99;border-radius:14px;font-size:20px;background:#fff;color:#20303f}
 .vakt-kort .vakt-fel{color:#b3261e;min-height:1.4em;margin:10px 0 0}
+.vakt-pek{position:fixed;inset:auto 0 0 0;z-index:2147482990;height:0;font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif}.vakt-pek[hidden]{display:none!important}
+.vakt-spak{position:fixed;left:max(72px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.22);border:4px solid rgba(255,255,255,.75);touch-action:none;box-sizing:border-box}
+.vakt-spak i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3);pointer-events:none}
+.vakt-knappar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:12px;direction:rtl;align-items:end}
+.vakt-knappar button{direction:ltr;width:72px;height:72px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:3px solid #fff;background:rgba(32,48,63,.82);color:#fff;font:700 15px/1.05 inherit;font-family:inherit;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 0 rgba(0,0,0,.3);user-select:none;-webkit-user-select:none}
+.vakt-knappar button.stor{width:88px;height:88px;background:#ffd23f;color:#20303f;font-size:17px}.vakt-knappar button.nere{transform:translateY(3px);box-shadow:none}
 .vakt-lapp{position:fixed;z-index:2147483000;left:50%;top:14px;transform:translateX(-50%);background:#ffd23f;color:#20303f;border-radius:14px;padding:8px 20px;font-size:19px;font-weight:700;pointer-events:none;white-space:nowrap}`;
   document.head.append(s);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'vakt-hem'; b.title = 'Alla spel'; b.setAttribute('aria-label', 'Alla spel');
@@ -180,6 +228,7 @@ function start(){
   for(const t of ['mousedown','mouseup','click','pointerdown','pointerup','touchstart','touchend','wheel']) ruta.addEventListener(t, e => e.stopPropagation(), {passive:true});
   const l = document.createElement('div'); l.className = 'vakt-lapp'; l.setAttribute('role','status'); l.hidden = true;
   document.body.append(b, l, ruta);
+  pekplatta();
   if(kvar() <= 0) slut();
   setInterval(tick, 1000);
 }
