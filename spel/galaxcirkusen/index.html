@@ -82,10 +82,14 @@ addEventListener('unhandledrejection',e=>stopp('Spelet kunde inte starta.',e.rea
 <script type="module">
 /* 3D-biblioteket ligger bredvid spelet. Går det inte att läsa provas två andra adresser. */
 let T,why;
-for(const u of ['./three.module.min.js','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js']){
+/* WebGL 2 används om det finns. Annars används en äldre version av 3D-biblioteket (r162), som klarar den äldre tekniken WebGL 1. */
+const GL2=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
+const GL1=GL2||(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch{return false}})();
+if(!GL1){stopp('Webbläsaren kan inte visa 3D just nu. I Firefox: skriv about:support i adressfältet och titta under Grafik. Slå på maskinvaruacceleration i inställningarna, eller prova Chrome.');throw new Error('WebGL saknas')}
+for(const u of GL2?['./three.module.min.js','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js']:['./three-r162.module.min.js','https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.min.js']){
  try{T=await Promise.race([import(u),new Promise((_,n)=>setTimeout(()=>n(new Error('tog för lång tid')),12000))]);if(T?.Scene)break;T=null}catch(e){why=e}}
 if(!T){stopp('3D-delen gick inte att hämta. Kontrollera nätet och försök igen.',why);throw why}
-{const q=document.createElement('canvas');if(!q.getContext('webgl2')){stopp('Webbläsaren kan inte visa 3D. Slå på maskinvaruacceleration i webbläsarens inställningar, eller prova Chrome eller Edge.');throw new Error('WebGL saknas')}}
+
 const $=i=>document.getElementById(i), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const angTo=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
