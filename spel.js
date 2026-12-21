@@ -6,6 +6,7 @@
 const SPEL = [
   {id:'portalspelet',        namn:'Portalspelet',        text:'Bygg portaler i fem klossvärldar och rädda prinsessan.', bild:'bilder/portalspelet.webp',        farg:'#58c8ff'},
   {id:'galaxbyggarna',       namn:'Galaxbyggarna',       text:'Flyg rymdskeppet, stoppa zombierna och bygg ihop tre galaxer.', bild:'bilder/galaxbyggarna.webp', farg:'#ff8a2b'},
+  {id:'galaxcirkusen',       namn:'Galaxcirkusen',       text:'Bygg ett galaxskepp, gör monstren snälla och gå på cirkus.', bild:'bilder/galaxcirkusen.webp', farg:'#d92b2b'},
   {id:'templens-skatt',      namn:'Tvillingarna och Templens skatt', text:'Följ ledtrådarna, åk linbana upp på berget och hitta byns skatt.', bild:'bilder/templens-skatt.webp', farg:'#ffb84a'},
   {id:'biblioteksaventyret', namn:'Biblioteksäventyret', text:'Leta efter de försvunna bladen i fyra bibliotek.',         bild:'bilder/biblioteksaventyret.webp', farg:'#ff9a5c'},
   {id:'karatemastarna',      namn:'Karatemästarna',      text:'Möt datorn eller en kompis på karatemattan.',               bild:'bilder/karatemastarna.webp',      farg:'#ff6b6b'},
