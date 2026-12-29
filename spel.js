@@ -4,7 +4,7 @@
 // Skolspel: skriv grupp:'skolspel' på raden, så hamnar spelet under rubriken Skolspel.
 // Kubvärlden visas inte i portalen men går att öppna direkt: spel/kubvarlden/ (data-olistad="ja" i spelets index.html).
 const SPEL = [
-  {id:'stjarnvaktarna',      namn:'Stjärnväktarna',      text:'Bygg din hjälte, rädda stjärndjuren och möt Zombiedirektören.', bild:'bilder/stjarnvaktarna.webp', farg:'#8f7bff'},
+  {id:'stjarnvaktarna',      namn:'Galaxy-spelet',      text:'Bygg din hjälte, rädda stjärndjuren och möt Zombiedirektören.', bild:'bilder/stjarnvaktarna.webp', farg:'#8f7bff'},
   {id:'portalspelet',        namn:'Portalspelet',        text:'Bygg portaler i fem klossvärldar och rädda prinsessan.', bild:'bilder/portalspelet.webp',        farg:'#58c8ff'},
   {id:'galaxbyggarna',       namn:'Galaxbyggarna',       text:'Flyg rymdskeppet, stoppa zombierna och bygg ihop tre galaxer.', bild:'bilder/galaxbyggarna.webp', farg:'#ff8a2b'},
   {id:'galaxcirkusen',       namn:'Galaxcirkusen',       text:'Bygg ett galaxskepp, gör monstren snälla och gå på cirkus.', bild:'bilder/galaxcirkusen.webp', farg:'#d92b2b'},
