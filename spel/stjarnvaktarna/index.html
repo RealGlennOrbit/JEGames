@@ -86,6 +86,7 @@ button.b2{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cdbb92}
 .bygg{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:center}.bygg img{width:100%;background:#16244f;border-radius:20px}.val{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;margin:7px 0}.val>div{display:flex;flex-wrap:wrap;gap:7px}
 .val button{min-height:44px;min-width:44px;padding:6px 13px;font-size:16px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #cdbb92}.val button[aria-pressed=true]{background:var(--gold);box-shadow:0 3px 0 #b57f00}.val .farg{padding:0;border-radius:50%}.val .farg[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
 .val input{font:800 18px Nunito,sans-serif;padding:10px 14px;border:3px solid #cdbb92;border-radius:12px;width:100%;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}#krt{margin:0 0 0 94px;font-size:16px}
+.kort.karta{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}.kort.karta button{padding:9px;gap:3px}.kort.karta i{width:42px;height:42px}.kort.karta small{font-size:14px}.kort.karta strong{font-size:15px}
 .klar{text-align:center}#ov .klar h2{font-size:clamp(38px,7vw,68px)}.stj{display:flex;justify-content:center;gap:12px}.stj svg{width:92px;fill:#e0d2a8}.stj .pa{fill:var(--gold);animation:pop .5s both}@keyframes pop{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.25)}}
 #ov p.fakta{background:#fff;border-radius:14px;padding:10px 16px;font-size:16px}
 @media(max-width:640px){.bygg{grid-template-columns:1fr}.bygg img{width:130px;margin:auto}.val{grid-template-columns:70px 1fr}#krt{margin-left:78px}.kort.tre{grid-template-columns:1fr}.stj svg{width:60px}#purse{font-size:16px;padding:8px 10px}#top{flex-wrap:wrap;justify-content:flex-end;gap:6px;left:14px}#hearts svg{width:19px;height:19px}#goals{top:124px!important}}
@@ -140,25 +141,61 @@ const BANOR=[
  {name:'TRAPPIST-1 e',sky:['#1a0a1e','#c4553a'],ground:'#6a4a5c',dark:'#4a3048',rock:'#54343c',cap:'#d8a090',tree:'spok',grav:20,jk:1,
   zomb:['dubbel','frost'],nz:6,djur:'svan',dnamn:'Svanen',cirk:2,tele:0,stj:0,
   fakta:'TRAPPIST-1 e finns på riktigt! Den är en stenplanet i vår galax Vintergatan, ungefär 40 ljusår bort. Ingen vet hur det ser ut där, så marken och växterna har vi hittat på.'},
+ {name:'Stora magellanska molnet',kort:'Magellanska molnet',sky:['#12082e','#c05a9a'],ground:'#4f6ab0',dark:'#3a4f90',rock:'#5a4a86',cap:'#ffc0e0',tree:'krist',grav:20,jk:1,
+  zomb:['frost','vanlig'],nz:6,djur:'fisk',dnamn:'Svärdfisken',cirk:0,tele:0,stj:6,stjn:'Stjärnor högt upp',gas:1,mesor:3,
+  fakta:'Stora magellanska molnet är en liten galax nära vår, ungefär 160 000 ljusår bort. Den syns bara från södra halvklotet och länge nära ekvatorn, i stjärnbilden Svärdfisken.'},
+ {name:'Andromedagalaxen',sky:['#0a1440','#7a9ae0'],ground:'#5fa890',dark:'#438070',rock:'#6a6a9a',cap:'#e6eaff',tree:'svamp',grav:21,jk:1,
+  zomb:['snabb','vanlig','stor'],nz:9,djur:'pegasus',dnamn:'Pegasus',cirk:3,tele:0,stj:3,stjn:'Stjärnor på höjderna',portaler:1,mesor:3,
+  fakta:'Andromeda är den närmaste stora galaxen, 2,5 miljoner ljusår bort. En mörk höstkväll kan man se den utan kikare, som en suddig fläck.'},
+ {name:'Triangelgalaxen',plat:1,bana:1,sky:['#061a24','#12606a'],ground:'#2fb8a8',dark:'#1d7f78',cap:'#b8fff0',grav:26,jk:1.17,zomb:['snabb'],nz:0,djur:null,cirk:0,tele:0,stj:0,him:'spiral',
+  fakta:'Triangelgalaxen ligger ungefär 3 miljoner ljusår bort. Den har fått sitt namn av den lilla stjärnbilden Triangeln, där den syns.'},
+ {name:'Centaurus A',mork:1,sky:['#020206','#0c0a14'],ground:'#3e3a48',dark:'#2c2936',rock:'#3a3542',cap:'#6a5a5a',tree:'spok',grav:21,jk:1,
+  zomb:['skugga'],nz:6,djur:'varg',dnamn:'Vargen',cirk:0,tele:0,stj:6,stjn:'Lyktor tända',
+  fakta:'Centaurus A är ungefär 11 miljoner ljusår bort. Ett brett band av mörkt damm går tvärs över galaxen. Stjärnbilden Vargen finns på riktigt, bredvid Kentauren.'},
+ {name:'Cigarrgalaxen',sky:['#2a0a1a','#ff7a4a'],ground:'#a8503c',dark:'#80382c',rock:'#5a2f3a',cap:'#ffc27a',tree:'lava',grav:21,jk:1,
+  zomb:['snabb','dubbel'],nz:6,djur:null,cirk:0,tele:0,stj:0,lopp:12,tid:75,
+  fakta:'I mitten av Cigarrgalaxen bildas stjärnor tio gånger fortare än i hela Vintergatan. Därför har allt bråttom här! Den ligger 12 miljoner ljusår bort.'},
+ {name:'Sombrerogalaxen',sky:['#241038','#f0b060'],ground:'#d8a860',dark:'#b88444',rock:'#8a5a44',cap:'#ffe6b0',tree:'godis',grav:21,jk:1,
+  zomb:['stor','magnet'],nz:6,djur:'korp',dnamn:'Korpen',cirk:3,tele:0,stj:6,stjn:'Stjärnor över hattarna',hattar:1,
+  fakta:'Från sidan ser galaxen ut som en hatt med breda brätten. Den ligger ungefär 28 miljoner ljusår bort, nära stjärnbilden Korpen.'},
+ {name:'Virvelgalaxen',sky:['#0a0a34','#6a5ad0'],ground:'#6a6ac0',dark:'#4f4f9c',rock:'#54488a',cap:'#ffc0dc',tree:'stjarn',grav:21,jk:1,
+  zomb:['snabb','frost','dubbel'],nz:7,djur:'hund',dnamn:'Jakthunden',cirk:0,tele:0,stj:6,stjn:'Stjärnor i virvlarna',virvlar:1,
+  fakta:'Virvelgalaxen har två stora spiralarmar och en liten granngalax. Den ligger 31 miljoner ljusår bort, i stjärnbilden Jakthundarna.'},
+ {name:'Messier 87',plat:1,bana:2,sky:['#060308','#3a1a10'],ground:'#c98a4a',dark:'#8a5428',cap:'#ffe0a8',grav:26,jk:1.17,zomb:['skugga'],nz:0,djur:null,cirk:0,tele:0,stj:0,him:'m87',
+  fakta:'I mitten av Messier 87 finns ett enormt svart hål. År 2019 visades en bild av det, den första bilden någonsin av ett svart hål. På riktigt jagar svarta hål ingen, de ligger på sin plats.'},
  {name:'Vagnshjulsgalaxen',sky:['#0a0620','#4a2a6a'],ground:'#5a5578',dark:'#454062',rock:'#6d6788',cap:'#a79fc8',tree:null,flat:1,grav:22,jk:1,
   zomb:[],nz:0,djur:null,cirk:0,tele:0,stj:0,final:1,
   fakta:'Vagnshjulsgalaxen ligger 500 miljoner ljusår bort. Den fick sin ringform när en mindre galax krockade med den. Den syns i stjärnbilden Bildhuggaren.'}];
-const SENARE=['Stora magellanska molnet','Andromedagalaxen','Triangelgalaxen','Cigarrgalaxen','Centaurus A','Virvelgalaxen','Sombrerogalaxen','Messier 87'];
-/* Det man flyger förbi på vägen till bana 1 till 4. Ordningen är från nära till långt bort. */
+const SIST=BANOR.length-1;
+/* Det man flyger förbi på vägen till varje bana. Ordningen är från nära till långt bort. */
 const RESOR={
  1:[{n:'Jorden från rymden',t:'Månen är ungefär 38 000 mil bort. Dit tog det tre dagar för de första astronauterna.',f:'jord',s:9}],
  2:[{n:'Mars',t:'Den röda planeten. Färgen kommer av rost.',f:'mars',s:6},{n:'Jupiter',t:'Solsystemets största planet. Den har ingen fast mark att landa på.',f:'jupiter',s:15}],
  3:[{n:'Uranus',t:'Den ligger nästan ner på sidan när den snurrar.',f:'uranus',s:9},{n:'Neptunus',t:'Planeten längst bort från solen. Här blåser det väldigt hårt.',f:'neptunus',s:9}],
- 4:[{n:'Orionnebulosan',t:'1 500 ljusår bort. Här föds nya stjärnor.',f:'orion',s:46},{n:'Krabbnebulosan',t:'6 500 ljusår bort. Resterna av en stjärna som exploderade.',f:'krabba',s:40},{n:'Stora magellanska molnet',t:'Ungefär 160 000 ljusår bort. En liten galax nära vår.',f:'moln',s:44},{n:'Andromedagalaxen',t:'2,5 miljoner ljusår bort. Den närmaste stora galaxen.',f:'spiral',s:60},{n:'Messier 87',t:'Mer än 50 miljoner ljusår bort. Här finns det första svarta hålet som fotograferades.',f:'m87',s:52}]};
+ 4:[{n:'Orionnebulosan',t:'1 500 ljusår bort. Här föds nya stjärnor.',f:'orion',s:46},{n:'Krabbnebulosan',t:'6 500 ljusår bort. Resterna av en stjärna som exploderade.',f:'krabba',s:40}],
+ 5:[{n:'Vintergatan',t:'Vår egen galax, sedd utifrån. Den är ungefär 100 000 ljusår bred.',f:'spiral',s:70}],
+ 6:[{n:'Andromedagalaxen',t:'Den är större än både Vintergatan och Triangelgalaxen.',f:'spiral',s:66}],
+ 7:[{n:'Mellan galaxerna',t:'Här är det nästan helt tomt. Avstånden är enorma.',f:'moln',s:30}],
+ 8:[{n:'Centaurus A',t:'Titta på det mörka bandet av damm!',f:'centaurus',s:56}],
+ 9:[{n:'Cigarrgalaxen',t:'Röd gas blåser ut från mitten, där många stjärnor föds.',f:'cigarr',s:60}],
+ 10:[{n:'Sombrerogalaxen',t:'Ungefär 28 miljoner ljusår bort. Ser du hatten?',f:'sombrero',s:62}],
+ 11:[{n:'Virvelgalaxen',t:'Den lilla galaxen bredvid har glidit förbi i hundratals miljoner år.',f:'virvel',s:64}],
+ 12:[{n:'Messier 87',t:'Mer än 50 miljoner ljusår bort. En stråle skjuter ut nära det svarta hålet.',f:'m87',s:56},{n:'Mycket längre bort',t:'Vagnshjulsgalaxen ligger 500 miljoner ljusår från jorden.',f:'spiral',s:26}]};
+/* Bilden av målet man flyger mot */
+const MALBILD={2:['saturnus',34],4:['moln',130],5:['spiral',140],6:['spiral',110],7:['centaurus',130],8:['cigarr',140],9:['sombrero',150],10:['virvel',140],11:['m87',130],12:['hjul',130]};
 const KRAFT=[{n:'Stark',d:'Hugger dubbelt så hårt',speed:7,pow:2,hp:5},{n:'Snabb',d:'Springer fortast',speed:8.6,pow:1,hp:5},{n:'Modig',d:'Har två extra hjärtan',speed:7.2,pow:1,hp:7}];
 const HARFARG=['#2a1a1c','#6b3a1f','#e0b04a','#c9502a','#7b4fd0','#2fa8a0'],HUD=['#f7d3b0','#e8b088','#c98a5e','#8a5636','#5a3626'],KLADER=['#6a3fc0','#e2622a','#1f8f6a','#2f6bd0','#c22f5a','#e0a91f'],FRISYR=['Kort','Lockigt','Tofsar','Långt'];
 const SKEPP=[{n:'Kometen',d:'Snabb. Lättast att styra.'},{n:'Lastvalen',d:'Tål stenar och ger dubbelt guld på resan.'},{n:'Stjärnögat',d:'Drar till sig stjärnor på långt håll.'}];
 const PRIS=8;                                   // diamanter för ett skepp
 const VAROR=[{id:'hacka',n:'Stålhacka',d:'Du hugger hårdare',p:15},{id:'skor',n:'Hoppskor',d:'Du hoppar högre',p:12},{id:'magnet',n:'Guldmagnet',d:'Guld och diamanter flyger till dig',p:15},
- {id:'hjarta',n:'Extra hjärta',d:'Du orkar mer',p:18},{id:'hatt',n:'Cirkushatt',d:'Bara för att den är fin',p:8},{id:'krona',n:'Stjärnkrona',d:'Glittrar i mörkret',p:10}];
+ {id:'hjarta',n:'Extra hjärta',d:'Du orkar mer',p:18},{id:'hatt',n:'Cirkushatt',d:'Bara för att den är fin',p:8},{id:'stovlar',n:'Raketstövlar',d:'Hoppa en gång till i luften',p:40},{id:'hacka2',n:'Stjärnhacka',d:'Den starkaste hackan',p:45},{id:'krona',n:'Stjärnkrona',d:'Glittrar i mörkret',p:10}];
 /* Plattformsbanan: x och y är vänsterkant och ovansida, w är bredd. z: zombier, ch: sparplats, sp: studsmatta, mv: [sidled, höjdled, tid], br: isen brister */
-const PLAT=[{x:0,w:12,y:0},{x:15,w:8,y:0,z:1},{x:26,w:4,y:1.3},{x:33,w:4,y:2.6},{x:40,w:10,y:2.6,z:1,ch:1},{x:53,w:3,y:2.8,mv:[0,1.2,3.6]},{x:59,w:8,y:3.2,z:1},{x:70,w:4,y:3.2,sp:1},{x:76,w:6,y:7.4},{x:85,w:3.4,y:7.4,mv:[1.4,0,3.6]},{x:92,w:11,y:6,z:1,ch:1},{x:106,w:3,y:6.6,br:1},{x:112,w:3,y:7.6,br:1},{x:118,w:3,y:8.6,br:1},{x:124,w:9,y:8.6,z:1},{x:136,w:3.4,y:7.2,mv:[0,1.6,4]},{x:142,w:4,y:5.6},{x:149,w:12,y:3.8,z:2,ch:1},{x:164,w:3.4,y:3.8,mv:[1.4,0,3.4]},{x:171,w:4,y:4,sp:1},{x:177,w:5,y:8.2},{x:185,w:3,y:7,br:1},{x:191,w:16,y:5}];
-const PDIA=[[79,10.2],[128.5,11.2],[179.5,11]],MAL=202;
+const BANA=[
+ {mal:202,dia:[[79,10.2],[128.5,11.2],[179.5,11]],p:[{x:0,w:12,y:0},{x:15,w:8,y:0,z:1},{x:26,w:4,y:1.3},{x:33,w:4,y:2.6},{x:40,w:10,y:2.6,z:1,ch:1},{x:53,w:3,y:2.8,mv:[0,1.2,3.6]},{x:59,w:8,y:3.2,z:1},{x:70,w:4,y:3.2,sp:1},{x:76,w:6,y:7.4},{x:85,w:3.4,y:7.4,mv:[1.4,0,3.6]},{x:92,w:11,y:6,z:1,ch:1},{x:106,w:3,y:6.6,br:1},{x:112,w:3,y:7.6,br:1},{x:118,w:3,y:8.6,br:1},{x:124,w:9,y:8.6,z:1},{x:136,w:3.4,y:7.2,mv:[0,1.6,4]},{x:142,w:4,y:5.6},{x:149,w:12,y:3.8,z:2,ch:1},{x:164,w:3.4,y:3.8,mv:[1.4,0,3.4]},{x:171,w:4,y:4,sp:1},{x:177,w:5,y:8.2},{x:185,w:3,y:7,br:1},{x:191,w:16,y:5}]},
+ /* Triangelgalaxen. bl:0 och bl:1 är plattformar som tänds och släcks i takt. */
+ {mal:158,dia:[[33,5],[89,11.2],[134,10.6]],p:[{x:0,w:12,y:0},{x:15,w:6,y:0,z:1},{x:24,w:4,y:1,bl:0},{x:31,w:4,y:2,bl:1},{x:38,w:8,y:2.6,ch:1,z:1},{x:49,w:4,y:2.6,bl:0},{x:55.5,w:4,y:3.2,bl:1},{x:62,w:4,y:3.8,bl:0},{x:69,w:8,y:4,ch:1,z:1},{x:80,w:4,y:4,sp:1},{x:86,w:6,y:8.2},{x:95,w:3.4,y:8.2,mv:[1.2,0,3.6]},{x:101,w:4,y:7,bl:0},{x:108,w:10,y:6,ch:1,z:2},{x:121,w:3,y:6.4,br:1},{x:127,w:3.4,y:6.4,mv:[0,1.3,3.6]},{x:133,w:4,y:7.4,bl:0},{x:139.5,w:4,y:8.4,bl:1},{x:147,w:16,y:8.4,z:1}]},
+ /* Messier 87. hal: det svarta hålets fart. */
+ {mal:186,hal:3.9,dia:[[57,5.2],[80.5,8.8],[154,10]],p:[{x:0,w:14,y:0},{x:17,w:7,y:0,z:1},{x:27,w:6,y:1.2},{x:36,w:8,y:2,z:1},{x:47,w:4,y:2.4,br:1},{x:54,w:4,y:2.4,br:1},{x:61,w:7,y:1.6,ch:1,z:1},{x:71,w:4,y:1.6,sp:1},{x:77,w:8,y:5.8},{x:88,w:4,y:4.6,br:1},{x:95,w:8,y:3.4,z:1},{x:106,w:6,y:3.4,ch:1},{x:115,w:3.4,y:3.8,mv:[0,1,3]},{x:121,w:7,y:4.4,z:1},{x:131,w:4,y:5.2,br:1},{x:138,w:4,y:6,br:1},{x:145,w:14,y:6.4,z:1,ch:1},{x:162,w:8,y:7},{x:173,w:18,y:6}]}];
 const KEY='stjarnvaktarna-1';
 
 /* ---------- Riktiga stjärnor: [rektascension i timmar, deklination i grader, ljusstyrka] ---------- */
@@ -175,12 +212,16 @@ function stjVec(ra,de,r=270){const D=Math.PI/180,L=60*D,h=(6.5-ra)*15*D,d=de*D,s
  return new T.Vector3(-Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)).multiplyScalar(r)}
 
 /* ---------- Sparat spel ---------- */
-const fresh=()=>({w:0,hj:[{n:'',fr:0,hf:1,hy:0,kl:0,kr:0},{n:'Vega',fr:2,hf:0,hy:2,kl:1,kr:1}],guld:0,dia:0,har:{},hatt:'',agda:[0,0,0],skepp:-1,klar:[0,0,0,0,0],z:[0,0,0,0,0],fri:[0,0,0,0,0],cirk:[0,0,0,0,0],stj:[0,0,0,0,0],fall:[0,0,0,0,0],bild:[0,0,0,0,0],staty:[0,0],boss:0});
+const nollor=()=>BANOR.map(()=>0);
+const fresh=()=>({w:0,hj:[{n:'',fr:0,hf:1,hy:0,kl:0,kr:0},{n:'Vega',fr:2,hf:0,hy:2,kl:1,kr:1}],guld:0,dia:0,har:{},hatt:'',agda:[0,0,0],skepp:-1,klar:nollor(),z:nollor(),fri:nollor(),cirk:nollor(),stj:nollor(),fall:nollor(),bild:[0,0,0,0,0],staty:[0,0],boss:0,lopp:nollor(),v:2});
 let S=fresh(),hasSave=false;
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.klar&&d.hj){S={...S,...d};hasSave=true}}catch{}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.klar&&d.hj){
+ /* Äldre sparade spel hade fem banor. Slutbossen flyttas till sista platsen. */
+ if(!d.v){for(const k of['klar','z','fri','cirk','stj','fall']){const g=d[k]||[],n=nollor();for(let i=0;i<4;i++)n[i]=g[i]||0;n[SIST]=g[4]||0;d[k]=n}if(d.klar[3])d.slut=1;if(d.w===4)d.w=SIST;d.v=2}   // slut: slutbossen var redan öppen och ska förbli det
+ S={...S,...d};hasSave=true}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const H=()=>KRAFT[S.hj[0].kr]||KRAFT[0];
-const maxHp=()=>H().hp+(S.har.hjarta?1:0),pow=()=>H().pow+(S.har.hacka?1:0);
+const maxHp=()=>H().hp+(S.har.hjarta?1:0),pow=()=>H().pow+(S.har.hacka?1:0)+(S.har.hacka2?2:0);
 
 /* ---------- Ljud ---------- */
 let ac,mute=false,song=0,beat=0;
@@ -221,14 +262,14 @@ function makeHero(q,hatt=''){
  if(hatt==='krona'){m(h,'tor','#ffd45a',[0,.36,0],[.34,.34,.9],{glow:.5},[Math.PI/2,0,0]);for(let i=0;i<6;i++)m(h,'oct','#ffe98a',[Math.sin(i*TAU/6)*.34,.5,Math.cos(i*TAU/6)*.34],[.08,.18,.08],{glow:.9})}
  const limb=(x,y,c,f)=>{const q=grp(b,[x,y,0]);m(q,'cap',c,[0,-.24,0],[.12,.28,.12]);f(q);return q};
  const aL=limb(-.45,1.28,jacka,q=>m(q,'sph',hud,[0,-.5,0],.13)),aR=limb(.45,1.28,jacka,q=>m(q,'sph',hud,[0,-.5,0],.13));
- const pick=grp(aR,[0,-.5,.1]),stal=S.har.hacka?'#8fefff':'#dfe6ee';m(pick,'cyl','#8a5a30',[0,0,.36],[.05,1.05,.05],{},[Math.PI/2,0,0]);m(pick,'cone',stal,[0,.3,.84],[.09,.6,.09]);m(pick,'cone',stal,[0,-.3,.84],[.09,.6,.09],{},[Math.PI,0,0]);
- const boot=S.har.skor?'#ff7ac0':'#3a2a30',lL=limb(-.17,.58,byx,q=>m(q,'sph',boot,[0,-.48,.06],[.17,.12,.24])),lR=limb(.17,.58,byx,q=>m(q,'sph',boot,[0,-.48,.06],[.17,.12,.24]));
+ const pick=grp(aR,[0,-.5,.1]),stal=S.har.hacka2?'#ffe25a':S.har.hacka?'#8fefff':'#dfe6ee';m(pick,'cyl','#8a5a30',[0,0,.36],[.05,1.05,.05],{},[Math.PI/2,0,0]);m(pick,'cone',stal,[0,.3,.84],[.09,.6,.09]);m(pick,'cone',stal,[0,-.3,.84],[.09,.6,.09],{},[Math.PI,0,0]);
+ const boot=S.har.stovlar?'#ff4a2a':S.har.skor?'#ff7ac0':'#3a2a30',lL=limb(-.17,.58,byx,q=>m(q,'sph',boot,[0,-.48,.06],[.17,.12,.24])),lR=limb(.17,.58,byx,q=>m(q,'sph',boot,[0,-.48,.06],[.17,.12,.24]));
  g.u={b,h,aL,aR,lL,lR,pick,ph:0};return g}
 
 /* Stoftzombier: genomskinligt stjärnstoft med en planetring runt magen */
-const ZOMB={vanlig:{c:'#a98cff',r:'#ffd45a',hp:3,v:2.7},frost:{c:'#9fe8ff',r:'#ffffff',hp:3,v:2.5},magnet:{c:'#ff7a9a',r:'#d92b2b',hp:4,v:2.3},dubbel:{c:'#8fe08a',r:'#ff9ae0',hp:3,v:2.6}};
+const ZOMB={vanlig:{c:'#a98cff',r:'#ffd45a',hp:3,v:2.7},frost:{c:'#9fe8ff',r:'#ffffff',hp:3,v:2.5},magnet:{c:'#ff7a9a',r:'#d92b2b',hp:4,v:2.3},dubbel:{c:'#8fe08a',r:'#ff9ae0',hp:3,v:2.6},snabb:{c:'#ffd24a',r:'#ff6a2a',hp:2,v:4.6},stor:{c:'#c86ae0',r:'#8fefff',hp:9,v:1.9},skugga:{c:'#2a2440',r:'#6a4aff',hp:3,v:2.8}};
 function makeZombie(typ){
- const q=ZOMB[typ],g=grp(),b=grp(g),o={op:.72,glow:.35};
+ const q=ZOMB[typ],g=grp(),b=grp(g),o=typ==='skugga'?{op:.8}:{op:.72,glow:.35};
  m(b,'cap',q.c,[0,1,0],[.42,.42,.36],o);m(b,'sph',q.c,[0,1.95,0],[.46,.5,.44],o);
  for(let i=0;i<9;i++)m(b,'oct','#ffffff',[(R()-.5)*.6,.5+R()*1.6,(R()-.5)*.5],.05+R()*.05,{glow:1});
  g.ring=m(b,'tor',q.r,[0,1,0],[.86,.86,.7],{glow:.5},[Math.PI/2-.3,0,0]);
@@ -236,6 +277,9 @@ function makeZombie(typ){
  m(b,'box','#160c28',[0,1.72,.4],[.2,.06,.06]);
  if(typ==='frost')for(let i=0;i<5;i++)m(b,'cone','#ffffff',[Math.sin(i*1.25)*.28,2.45,Math.cos(i*1.25)*.24],[.09,.42,.09],{glow:.4});
  if(typ==='magnet'){m(b,'tor','#d92b2b',[0,2.5,0],[.3,.3,1.6]);for(const s of[-1,1])m(b,'box','#ffffff',[s*.3,2.74,0],[.14,.18,.14])}
+ if(typ==='snabb')for(const s of[-1,1])m(b,'cone','#ff6a2a',[s*.3,2.35,-.25],[.12,.6,.12],{glow:.6},[-.9,0,-s*.3]);
+ if(typ==='stor'){for(const s of[-1,1])m(b,'cone','#ffffff',[s*.32,2.4,0],[.12,.45,.12],{},[0,0,-s*.5]);g.scale.setScalar(1.55)}
+ if(typ==='skugga')for(const s of[-1,1])m(b,'sph','#b8a0ff',[s*.17,2,.42],.1,{glow:1});
  if(typ==='dubbel')m(b,'sph',q.c,[.34,2.35,0],[.28,.3,.28],o);
  g.b=b;return g}
 function animZombie(g,t,sp){g.b.rotation.z=Math.sin(t*3)*.1;g.b.position.y=Math.abs(Math.sin(t*3))*.08;g.ring.rotation.z+=.03;g.arm.forEach((a,i)=>a.rotation.x=Math.sin(t*3+i*2)*.25);g.ben.forEach((l,i)=>l.rotation.x=Math.sin(t*5+i*Math.PI)*.5*sp)}
@@ -247,10 +291,18 @@ function makeDjur(typ){
  if(typ==='bjorn'){const c='#3d5aa8';m(b,'sph',c,[0,1.75,-.1],[1.15,1.05,1.6],st);m(b,'sph',c,[0,2.35,1.5],[.72,.66,.7],st);m(b,'sph','#cfdcff',[0,2.18,2.05],[.36,.28,.34]);m(b,'sph','#1d1430',[0,2.3,2.36],.12);for(const s of[-1,1])m(b,'sph',c,[s*.5,2.92,1.35],.24,st);for(const x of[-.65,.65])for(const z of[-1,.9])ben(x,z,1.1,c,.36);hy=2.5;hz=2.02;hr=.32}
  if(typ==='hare'){const c='#d9d4f0';m(b,'sph',c,[0,1.35,-.3],[.95,1,1.25],st);m(b,'sph',c,[0,2.25,.75],[.62,.6,.6],st);for(const s of[-1,1]){m(b,'cap',c,[s*.27,3.4,.6],[.16,.62,.12],st,[-.15,0,-s*.14]);m(b,'cap','#ff9ac0',[s*.27,3.4,.7],[.08,.5,.06],{},[-.15,0,-s*.14])}m(b,'sph','#ffffff',[0,1.3,-1.5],.36);m(b,'sph','#ff7a9a',[0,2.15,1.34],.1);for(const x of[-.5,.5])for(const z of[-.7,.5])ben(x,z,.8,c,.24);hy=2.36;hz=1.2;hr=.27}
  if(typ==='svan'){const c='#f4f7ff';m(b,'sph',c,[0,1.5,-.2],[1.05,.85,1.55],st);for(let i=0;i<6;i++)m(b,'sph',c,[0,1.9+i*.36,1.05+Math.sin(i*.6)*.25],.32,st);m(b,'sph',c,[0,4,1.3],[.42,.4,.5],st);m(b,'cone','#ff9a1f',[0,3.92,1.95],[.16,.55,.14],{},[Math.PI/2,0,0]);for(const s of[-1,1]){const w=grp(b,[s*.85,1.9,-.2]);m(w,'sph',c,[s*.75,0,-.2],[1.05,.14,.8],st);(g.vinge??=[]).push(w);ben(s*.4,0,.8,'#ff9a1f',.14)}hy=4.1;hz=1.62;hr=.18}
+ const fyrben=(c,l,{oron='spets',svans=1,h=1.1,man}={})=>{m(b,'sph',c,[0,1.75,-.1],[.85,.8,1.55],st);m(b,'cap',c,[0,2.35,1.25],[.38,.45,.38],st,[.7,0,0]);m(b,'sph',c,[0,2.75,1.6],[.52,.5,.52],st);m(b,'cap',l,[0,2.6,2.1],[.24,.24,.22],{},[Math.PI/2,0,0]);m(b,'sph','#1d1430',[0,2.68,2.55],.1);
+  for(const s of[-1,1]){oron==='spets'?m(b,'cone',c,[s*.3,3.32,1.45],[.17,.5,.12],st):m(b,'sph',l,[s*.52,2.68,1.5],[.13,.42,.24]);for(const z of[-.95,.9])ben(s*.48,z,h,c,.22)}if(svans)m(b,'cap',l,[0,2.15,-1.75],[.18,.5,.18],st,[-.9,0,0]);if(man)for(let i=0;i<6;i++)m(b,'sph',man,[0,3.2-i*.24,1.2-i*.2],.24,st);hy=2.88;hz=2.02;hr=.24};
+ if(typ==='varg')fyrben('#6f7fa8','#c9d4ee');
+ if(typ==='hund')fyrben('#c98a4a','#7a4a2a',{oron:'hang'});
+ if(typ==='pegasus'){fyrben('#eef2ff','#ffd0ea',{man:'#ff9ad0',h:1.2});for(const s of[-1,1]){const w=grp(b,[s*.7,2.2,-.1]);m(w,'sph','#ffffff',[s*.95,.1,-.25],[1.25,.12,.75],st);m(w,'sph','#cfe0ff',[s*1.3,.12,-.6],[.95,.1,.5],st);(g.vinge??=[]).push(w)}}
+ if(typ==='korp'){const c='#34305a';m(b,'sph',c,[0,1.6,-.1],[.95,.95,1.3],st);m(b,'sph',c,[0,2.65,.75],[.6,.58,.6],st);m(b,'cone','#ffb02e',[0,2.58,1.6],[.2,.85,.2],{},[Math.PI/2,0,0]);m(b,'cone',c,[0,1.5,-1.7],[.55,1.1,.14],st,[-1.4,0,0]);for(const s of[-1,1]){const w=grp(b,[s*.8,2,-.1]);m(w,'sph','#4a4488',[s*.8,0,-.2],[1.1,.13,.75],st);(g.vinge??=[]).push(w);ben(s*.35,0,.85,'#ffb02e',.12)}hy=2.78;hz=1.24;hr=.25}
+ if(typ==='fisk'){const c='#3fa8d8';m(b,'sph',c,[0,1.9,0],[.75,.95,1.75],st);m(b,'sph','#d8f4ff',[0,1.6,.15],[.62,.7,1.5]);m(b,'cone','#ffe25a',[0,1.95,2.75],[.14,2.1,.14],{glow:.4},[Math.PI/2,0,0]);m(b,'cone',c,[0,3,-.2],[.12,1.1,.6],st,[-.3,0,0]);const q=grp(b,[0,1.9,-1.6]);for(const s of[-1,1])m(q,'sph',c,[0,s*.55,-.45],[.12,.7,.35],st,[s*.6,0,0]);for(const s of[-1,1]){const w=grp(b,[s*.65,1.6,.3]);m(w,'sph','#2f86b8',[s*.45,-.1,-.1],[.6,.1,.35],st);(g.vinge??=[]).push(w)}hy=2.15;hz=1.35;hr=.24}
+ g.ben??=[];
  for(let i=0;i<12;i++)m(b,'oct','#ffffff',[(R()-.5)*1.9,1.2+R()*1.3,(R()-.5)*2],.06,{glow:1});
- const ond=grp(b),snall=grp(b),dx=typ==='svan'?.28:.27;eyes(snall,hy,hz,dx,hr*.45);for(const s of[-1,1]){m(ond,'sph','#ff2d4a',[s*dx,hy,hz],hr*.45,{glow:1});m(ond,'box','#1a0a20',[s*dx,hy+hr*.55,hz+.06],[hr,.08,.1],{},[0,0,s*.45])}
- const ky=typ==='svan'?2.3:typ==='hare'?1.75:2,kz=typ==='svan'?1.15:typ==='hare'?.55:1.05;
- g.band=grp(b,[0,ky,kz]);m(g.band,'tor','#1a0a20',[0,0,0],typ==='bjorn'?[.85,.85,2]:[.55,.55,2],{},[typ==='svan'?Math.PI/2:.5,0,0]);for(let i=0;i<5;i++){const a=i*TAU/5+Math.PI/2,r=typ==='bjorn'?.9:.6;m(g.band,'oct','#ff2d7a',typ==='svan'?[Math.cos(a)*r,0,Math.sin(a)*r]:[Math.cos(a)*r,Math.sin(a)*r*.85,.1],.2,{glow:.9})}
+ const ond=grp(b),snall=grp(b),dx=typ==='fisk'?.5:.27;eyes(snall,hy,hz,dx,hr*.45);for(const s of[-1,1]){m(ond,'sph','#ff2d4a',[s*dx,hy,hz],hr*.45,{glow:1});m(ond,'box','#1a0a20',[s*dx,hy+hr*.55,hz+.06],[hr,.08,.1],{},[0,0,s*.45])}
+ const ky={svan:2.3,hare:1.75,korp:2.15,fisk:1.9}[typ]??(typ==='bjorn'?2:2.35),kz={svan:1.15,hare:.55,korp:.45,fisk:.75}[typ]??(typ==='bjorn'?1.05:1.2),stor=typ==='bjorn'||typ==='fisk';
+ g.band=grp(b,[0,ky,kz]);m(g.band,'tor','#1a0a20',[0,0,0],stor?[.85,.85,2]:[.55,.55,2],{},[typ==='svan'?Math.PI/2:.5,0,0]);for(let i=0;i<5;i++){const a=i*TAU/5+Math.PI/2,r=stor?.9:.6;m(g.band,'oct','#ff2d7a',typ==='svan'?[Math.cos(a)*r,0,Math.sin(a)*r]:[Math.cos(a)*r,Math.sin(a)*r*.85,.1],.2,{glow:.9})}
  g.halsband=k=>{g.band.visible=ond.visible=k;snall.visible=!k};g.halsband(true);g.b=b;return g}
 function animDjur(g,t,sp){g.ben.forEach((l,i)=>l.rotation.x=Math.sin(t*9+(i%3?Math.PI:0))*.6*sp);g.vinge?.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.25+Math.sin(t*(sp>.5?11:3))*.4));g.b.position.y=Math.abs(Math.sin(t*(4+sp*5)))*(.06+sp*.25)}
 
@@ -293,6 +345,10 @@ const TEX={},himTex=f=>TEX[f]??=canvasTex(256,256,x=>{
  if(f==='orion'){moln(70,['#ff6fa855','#c05aff44','#ffb0a055','#6fa8ff33'],80,60,46);prick(70,100,90)}
  if(f==='krabba'){moln(50,['#7fd0ff44','#ffb05a44','#ff6a4a55'],62,44,34);x.lineWidth=1.6;for(let i=0;i<46;i++){const a=R()*TAU;x.strokeStyle=['#ff8a4a99','#ffd08a88','#8affc077'][i%3];x.beginPath();x.moveTo(Math.cos(a)*20,Math.sin(a)*14);x.quadraticCurveTo(Math.cos(a+.6)*50,Math.sin(a+.6)*36,Math.cos(a+.2)*(70+R()*18),Math.sin(a+.2)*(48+R()*14));x.stroke()}prick(40,110,100)}
  if(f==='moln'){moln(36,['#cfe0ff33','#ffd0e022'],74,60,40);moln(0,[],0,0,0);x.setTransform(1,0,0,1,128,128);x.rotate(-.4);moln(0,[],0,0,0);x.setTransform(1,0,0,1,128,128);x.rotate(-.4);for(let i=0;i<14;i++){const p=(R()-.5)*110,g=x.createRadialGradient(p,0,0,p,0,24);g.addColorStop(0,'#fff6e077');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(p-24,-24,48,48)}prick(320,100,70);x.fillStyle='#ff6fa8aa';x.beginPath();x.arc(48,-24,6,0,TAU);x.fill()}
+ if(f==='cigarr'){x.translate(128,128);x.rotate(-.35);for(let i=0;i<60;i++){const a=(R()-.5)*1.3+(i%2?Math.PI/2:-Math.PI/2),l=30+R()*70,g=x.createLinearGradient(0,0,Math.cos(a)*l,Math.sin(a)*l);g.addColorStop(0,'#ff4a4a66');g.addColorStop(1,'#ff4a4a00');x.strokeStyle=g;x.lineWidth=5;x.beginPath();x.moveTo((R()-.5)*30,0);x.lineTo(Math.cos(a)*l,Math.sin(a)*l);x.stroke()}x.scale(1,.24);const g=x.createRadialGradient(0,0,0,0,0,112);g.addColorStop(0,'#fffbe8');g.addColorStop(.5,'#d8e0ffcc');g.addColorStop(1,'#8fb0ff00');x.fillStyle=g;x.fillRect(-120,-120,240,240)}
+ if(f==='centaurus'){moln(60,['#ffe6b84a'],46,42,58);x.rotate(.35);for(let i=0;i<90;i++){x.fillStyle=['#2a140ccc','#4a2416aa','#6a34229a'][i%3];x.beginPath();x.ellipse((R()-.5)*190,(R()-.5)*20+Math.sin(i)*3,14+R()*16,4+R()*5,0,0,TAU);x.fill()}}
+ if(f==='sombrero'){moln(50,['#fff0d04a'],34,26,46);x.save();x.scale(1,.17);const g=x.createRadialGradient(0,0,30,0,0,122);g.addColorStop(0,'#fff4dc');g.addColorStop(.75,'#e8c89acc');g.addColorStop(1,'#e8c89a00');x.fillStyle=g;x.fillRect(-126,-126,252,252);x.restore();x.strokeStyle='#3a1e14dd';x.lineWidth=5;x.beginPath();x.ellipse(0,0,106,16,0,.05,Math.PI-.05);x.stroke()}
+ if(f==='virvel'){x.translate(116,136);for(let i=0;i<2600;i++){const a=R()*7.5,r=6+a*11.5,b=a*.85+(i%2?Math.PI:0)+(R()-.5)*.5;x.fillStyle=['#cfe0ff','#ff8ab8','#fff4d8'][i%3];x.globalAlpha=1-r/110;x.fillRect(Math.cos(b)*r,Math.sin(b)*r,2.2,2.2)}x.globalAlpha=1;for(const[px,py,q]of[[0,0,20],[78,-80,24]]){const g=x.createRadialGradient(px,py,0,px,py,q);g.addColorStop(0,'#fff6dc');g.addColorStop(1,'#ffe0a000');x.fillStyle=g;x.fillRect(px-q,py-q,q*2,q*2)}}
  if(f==='m87'){moln(60,['#ffe9c044'],40,40,60);x.fillStyle='#fff6dc';x.beginPath();x.arc(0,0,9,0,TAU);x.fill();x.strokeStyle='#9fc8ffdd';x.lineWidth=4;x.beginPath();x.moveTo(6,-4);x.lineTo(74,-40);x.stroke();prick(60,115,115)}
  if(f==='hjul'){x.translate(128,128);for(let i=0;i<1500;i++){const a=R()*TAU,r=100+(R()-.5)*18;x.fillStyle=['#9fc8ff','#ffd0e8','#fff'][i%3];x.globalAlpha=.7*R();x.fillRect(Math.cos(a)*r,Math.sin(a)*r*.86,2.4,2.4)}x.globalAlpha=1;x.strokeStyle='#ffb0a044';x.lineWidth=5;for(let i=0;i<9;i++){const a=i*TAU/9;x.beginPath();x.moveTo(Math.cos(a)*24,Math.sin(a)*20);x.quadraticCurveTo(Math.cos(a+.25)*60,Math.sin(a+.25)*52,Math.cos(a+.35)*96,Math.sin(a+.35)*82);x.stroke()}const g=x.createRadialGradient(0,0,0,0,0,30);g.addColorStop(0,'#fff3d0');g.addColorStop(1,'#ffb07000');x.fillStyle=g;x.fillRect(-30,-30,60,60)}
 });
@@ -334,7 +390,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function ui(k){$('count').classList.remove('stor');$('touch').hidden=!(TOUCH&&['world','fly','ring','plat','tele'].includes(k));$('joy').hidden=k==='ring';$('tJump').hidden=!['world','ring','plat'].includes(k);$('tAct').hidden=!['world','plat','tele'].includes(k);if($('touch').hidden)joy.x=joy.y=0;document.body.classList.toggle('touch',TOUCH);
  $('goals').hidden=k!=='world'&&k!=='plat';$('top').hidden=!['world','plat'].includes(k);$('title').hidden=k!=='title';$('count').hidden=!['fly','ring','tele'].includes(k);$('sikte').hidden=k!=='tele';$('prompt').hidden=true;$('toast').style.opacity=0;$('skylt').hidden=true;$('boss').hidden=true}
 const uppdrag=()=>{const d=BANOR[S.w],i=S.w,L=[];
- if(d.nz)L.push(['Stoftzombier',S.z[i],d.nz]);if(d.stj)L.push(['Svävande stjärnor',S.stj[i],d.stj]);if(d.cirk)L.push(['Cirkusens ringar',S.cirk[i],1]);if(d.djur)L.push([d.dnamn+' fri',S.fri[i],1]);
+ if(d.nz)L.push(['Stoftzombier',S.z[i],d.nz]);if(d.stj)L.push([d.stjn||'Svävande stjärnor',i>3?S.stj[i].toString(2).replace(/0/g,'').length:S.stj[i],d.stj]);if(d.lopp)L.push(['Stjärnloppet',S.lopp[i],1]);if(d.cirk)L.push(['Cirkusens ringar',S.cirk[i],1]);if(d.djur)L.push([d.dnamn+' fri',S.fri[i],1]);
  if(d.plat)L.push(['Nå målflaggan',S.klar[i]?1:0,1]);if(d.final)L.push(['Statyer',S.staty.filter(Boolean).length,2],['Zombiedirektören',Math.min(3,S.boss),3]);return L};
 const klara=()=>uppdrag().every(q=>q[1]>=q[2]);
 function hjartan(){$('hearts').innerHTML=Array.from({length:maxHp()},(_,k)=>`<svg viewBox="0 0 24 24"><path fill="${k<W.hp?'#d92b2b':'#dccfae'}" d="M12 21C5 15 2 11.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 11.500 19 15 12 21z"/></svg>`).join('')}
@@ -348,7 +404,7 @@ function banKlar(){const i=S.w,d=BANOR[i],n=S.fall[i]===0?3:S.fall[i]<3?2:1;S.kl
  for(let k=0;k<3;k++)setTimeout(fx.get,500+k*350);
  const sista=!!d.final,b=sista?[['Hem till jorden',()=>fade(()=>enter(0))],['Stanna kvar']]:[[S.skepp<0?'Välj ett skepp':'Nästa bana',()=>S.skepp<0?skeppAffar():karta()],['Stanna kvar']];
  panel(`<div class="klar"><h2>BANAN KLARAD!</h2><div class="stj" aria-label="${n} av 3 stjärnor">${[0,1,2].map(k=>`<svg viewBox="0 0 24 24" class="${k<n?'pa':''}" style="animation-delay:${.3+k*.35}s"><path d="M12 1.500l3.200 6.900 7.300.9-5.400 5.100 1.400 7.400L12 18.200l-6.500 3.600 1.400-7.400L1.500 9.300l7.300-.9z"/></svg>`).join('')}</div>
- <p><b>${d.name}</b> är klar. Du får 10 guld och 3 diamanter.</p>${sista?`<p>Zombiedirektören är besegrad och hans svarta cirkus är borta. Stora björnen, Haren och Svanen lyser på himlen igen. Tack, ${esc(S.hj[0].n)} och ${esc(S.hj[1].n)}!</p>`:''}<p class="fakta"><b>På riktigt:</b> ${d.fakta}</p></div>`,b,()=>{})}
+ <p><b>${d.name}</b> är klar. Du får 10 guld och 3 diamanter.</p>${sista?`<p>Zombiedirektören är besegrad och hans svarta cirkus är borta. Alla stjärndjuren lyser på himlen igen. Tack, ${esc(S.hj[0].n)} och ${esc(S.hj[1].n)}!</p>`:''}<p class="fakta"><b>På riktigt:</b> ${d.fakta}</p></div>`,b,()=>{})}
 
 /* ---------- Bygg din hjälte ---------- */
 let bildR;
@@ -366,8 +422,8 @@ function affar(){const o=panel(`<h2>Affären</h2><p>Du har <b>${S.guld}</b> guld
 function bytHjalte(){sc.remove(W.hero);W.hero=makeHero(S.hj[0],S.hatt);sc.add(W.hero)}
 function skeppAffar(){bildR??=SKEPP.map((_,k)=>bild(0,()=>makeSkepp(k)));const o=panel(`<h2>Välj ett skepp</h2><p>Ett skepp kostar ${PRIS} diamanter. Du har <b>${S.dia}</b>.${S.dia<PRIS&&S.skepp<0?' Hugg i bergen för att hitta fler!':''}</p><div class="kort tre">${SKEPP.map((q,k)=>`<button data-k="${k}" ${!S.agda[k]&&S.dia<PRIS?'disabled':''} aria-pressed="${S.skepp===k}"><img alt="" src="${bildR[k]}"><strong>${q.n}</strong><small>${q.d}</small><em>${S.skepp===k?'Du flyger det här':S.agda[k]?'Använd':PRIS+' diamanter'}</em></button>`).join('')}</div>`,[[S.skepp<0?'Tillbaka':'Till stjärnkartan',()=>{if(S.skepp>=0)karta()}],['Stäng']],()=>{});
  o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(!S.agda[k]){S.dia-=PRIS;S.agda[k]=1;fx.win()}S.skepp=k;save();W.placeShip?.();goals();skeppAffar()})}
-function karta(){const oppen=i=>i===0||S.klar[i-1];
- const o=panel(`<h2>Stjärnkartan</h2><div class="kort">${BANOR.map((d,i)=>`<button data-j="${i}" ${i===S.w&&mode==='world'||!oppen(i)?'disabled':''}><i style="background:linear-gradient(${d.cap} 0 25%,${d.ground} 25% 68%,${d.dark} 68%)"></i><strong>${i+1}. ${d.name}</strong><small>${i===S.w&&mode==='world'?'Du är här':S.klar[i]?'Klar! '+S.klar[i]+' av 3 stjärnor':oppen(i)?(d.final?'Här väntar Zombiedirektören':'Ny bana'):'Klara bana '+i+' först'}</small></button>`).join('')}</div><p class="fakta">Fler galaxer kommer senare: ${SENARE.join(', ')}.</p>`,[['Stanna här'],['Byt skepp',skeppAffar]],()=>{});
+function karta(){const oppen=i=>i===0||S.klar[i-1]||S.klar[i]||i===SIST&&S.slut;
+ const o=panel(`<h2>Stjärnkartan</h2><div class="kort karta">${BANOR.map((d,i)=>`<button data-j="${i}" ${i===S.w&&mode==='world'||!oppen(i)?'disabled':''}><i style="background:linear-gradient(${d.cap} 0 25%,${d.ground} 25% 68%,${d.dark} 68%)"></i><strong>${i+1}. ${d.name}</strong><small>${i===S.w&&mode==='world'?'Du är här':S.klar[i]?S.klar[i]+' av 3 stjärnor':oppen(i)?(d.final?'Här väntar Zombiedirektören':'Ny bana'):'Klara bana '+i+' först'}</small></button>`).join('')}</div>`,[['Stanna här'],['Byt skepp',skeppAffar]],()=>{});
  o.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;close();const flyg=()=>j?startFlight(j):fade(()=>enter(0));startLaunch(flyg)})}
 
 /* ---------- Himlen ---------- */
@@ -398,14 +454,14 @@ function makeMountain(d,r,h){
  return o}
 function trees(s,d){
  const N=70,kinds={leaf:[['cyl','#7a4a2a',.7,[.18,1.4,.18]],['ico','#3f9c46',2,[1,1.1,1]],['ico','#58b84e',2.8,[.7,.7,.7]]],svamp:[['cyl','#ffe8cc',.8,[.25,1.6,.25]],['sph','#e8506a',1.7,[1.1,.6,1.1]]],gran:[['cyl','#6a4a3a',.5,[.16,1,.16]],['cone','#2e7a74',1.7,[1,1.8,1]],['cone','#eefaff',2.7,[.72,1.4,.72]]],krist:[['oct','#35e0b0',1.2,[.4,1.7,.4]],['oct','#7a9bff',.7,[.3,1,.3]]],lava:[['oct','#2a1a24',.9,[.6,1.8,.6]],['oct','#ff5a1f',1.9,[.25,.6,.25]]],godis:[['cyl','#fff4f4',1,[.1,2,.1]],['sph','#ff4fa3',2.2,[.75,.75,.22]]],hav:[['cone','#ff6f61',.9,[.35,1.8,.35]],['sph','#ffb38a',.35,[.5,.35,.5]]],djungel:[['cyl','#6a4a2a',1.4,[.22,2.8,.22]],['ico','#1f8a3a',3,[1.4,.9,1.4]],['ico','#2fbf71',3.6,[.9,.6,.9]]],robot:[['cyl','#8a96a3',1.2,[.1,2.4,.1]],['box','#2f6bff',2.5,[.6,.4,.6]]],spok:[['cyl','#2a2234',1.2,[.16,2.4,.16]],['cone','#3a2f4a',2.6,[.7,1.2,.7]]],dino:[['cone','#2e7a3a',.9,[.9,1.8,.9]],['cone','#58b84e',1.6,[.6,1.4,.6]]],stjarn:[['oct','#ffe25a',1.2,[.4,1.7,.4]],['oct','#c070ff',.7,[.3,1,.3]]]}[d.tree];
- const pos=[];let guard=0;while(pos.length<N&&guard++<2000){const a=R()*TAU,r=14+R()*37,x=Math.sin(a)*r,z=Math.cos(a)*r;if(W.solid.every(q=>Math.hypot(q.x-x,q.z-z)>q.r+2.2)&&Math.abs(x)>3)pos.push([x,z,.7+R()*.8,R()*6])}
+ const pos=[];let guard=0;while(pos.length<N&&guard++<2000){const a=R()*TAU,r=14+R()*37,x=Math.sin(a)*r,z=Math.cos(a)*r;if(W.solid.every(q=>Math.hypot(q.x-x,q.z-z)>q.r+2.2+(q.luft||0))&&Math.abs(x)>3)pos.push([x,z,.7+R()*.8,R()*6])}
  const o=new T.Object3D();kinds.forEach(([g,c,y,sz],j)=>{const im=new T.InstancedMesh(G[g],mat(c,{smooth:g!=='ico'&&g!=='oct',...(['krist','stjarn','lava','robot'].includes(d.tree)?{glow:.45}:{})}),pos.length);pos.forEach(([x,z,k,a],i)=>{o.position.set(x+(d.tree==='krist'&&j?.5:0),heightAt(x,z)+y*k,z);o.scale.set(sz[0]*k,sz[1]*k,sz[2]*k);o.rotation.y=a;o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=true;im.frustumCulled=false;s.add(im)});
  const tf=new T.InstancedMesh(G.cone,mat(d.dark),500);for(let i=0;i<500;i++){const a=R()*TAU,r=5+R()*46,x=Math.sin(a)*r,z=Math.cos(a)*r;o.position.set(x,heightAt(x,z)+.13,z);o.scale.set(.09,.32+R()*.25,.09);o.updateMatrix();tf.setMatrixAt(i,o.matrix)}tf.frustumCulled=false;s.add(tf)}
 const SPEGLAR=[[-8,18],[8,18],[-17,27],[17,27]],PELARE=[[0,13],[-13,11],[13,11],[0,27]],TRAMP=[[-11,-20],[11,-20],[0,-32]];
 function buildWorld(i){
  const d={...BANOR[i],mats:ORE},s=new T.Scene();W={i,d,solid:[],mt:[],mon:[],fol:[],drops:[],stj:[],hp:maxHp(),inv:0,sw:0,vy:0,air:false,yaw:Math.PI,cy:Math.PI,cp:d.final?.2:.33,frys:0,hj:0};
  W.sp=d.final?{x:12,z:43}:{x:0,z:0};W.start=d.final?{x:0,z:38}:{x:0,z:7.5};
- W.him=himmel(s,...d.sky,i<2);s.fog=new T.Fog(d.sky[1],i===1?120:60,i===1?400:190);const sun=lights(s,i===3?.85:1);if(i===3)sun.color.set('#ffb08a');W.sun=sun;
+ W.him=himmel(s,...d.sky,i<2);s.fog=new T.Fog(d.sky[1],i===1?120:d.mork?14:60,i===1?400:d.mork?70:190);const sun=lights(s,d.mork?.2:i===3?.85:1);if(d.mork){W.lampa=new T.SpotLight('#fff0c8',260,46,.62,.55,1.5);W.lampa.position.set(0,3,0);s.add(W.lampa,W.lampa.target);W.sken=new T.PointLight('#ffe2b0',26,11,1.6);s.add(W.sken)}if(i===3)sun.color.set('#ffb08a');W.sun=sun;
  const pg=new T.PlaneGeometry(116,116,64,64);pg.rotateX(-Math.PI/2);const p=pg.attributes.position,col=[],a=new T.Color(d.ground),b=new T.Color(d.dark),t=new T.Color();
  for(let k=0;k<p.count;k++){let x=p.getX(k),z=p.getZ(k);const r=Math.hypot(x,z);if(r>56){x*=56/r;z*=56/r}const y=heightAt(x,z)-(r>52?(Math.min(r,58)-52)*1.5:0);p.setXYZ(k,x,y,z);t.copy(a).lerp(b,d.final?((Math.floor(x/4)+Math.floor(z/4))&1?.2:.8):clamp(.35+Math.sin(x*.5)*Math.cos(z*.45)*.35+R()*.15,0,1));col.push(t.r,t.g,t.b)}
  pg.setAttribute('color',new T.Float32BufferAttribute(col,3));pg.computeVertexNormals();const gm=new T.Mesh(pg,new T.MeshLambertMaterial({vertexColors:true}));gm.receiveShadow=true;s.add(gm);
@@ -414,6 +470,7 @@ function buildWorld(i){
  if(i===0){const q=m(s,'sph','#e9e6da',[95,95,150],11);q.material=new T.MeshBasicMaterial({color:'#f2eedd',fog:false});q.castShadow=false}
  if(i===1)W.klot=himla(s,'jord',[-90,80,-190],26).klot;
  if(i===3){const q=m(s,'sph','#ff7a4a',[-120,70,-210],30);q.material=new T.MeshBasicMaterial({color:'#ff8a5a',fog:false});q.castShadow=false;[['#c98a6a',90,95,-200,10],['#8fa8c0',170,60,-120,7],['#b0a090',-190,90,-60,8],['#7a90a8',30,130,-190,5]].forEach(([c,x,y,z,r])=>{const o=m(s,'sph',c,[x,y,z],r);o.material=new T.MeshLambertMaterial({color:c,fog:false});o.castShadow=false})}
+ {const q={4:'orion',5:'spiral',7:'centaurus',8:'cigarr',9:'sombrero',10:'virvel'}[i];if(q){himla(s,q,[-120,105,-205],i===7?90:120);if(i!==7)himla(s,'spiral',[190,70,90],40)}}
  if(d.final){himla(s,'hjul',[0,120,-235],190);himla(s,'spiral',[190,90,-150],46);himla(s,'spiral',[215,60,-90],30)}
  // rymdplatta, skepp och affär
  const P=W.sp;m(s,'cyl','#d9cdb4',[P.x,.06,P.z],[3.6,.2,3.6]).receiveShadow=true;m(s,'tor','#d92b2b',[P.x,.18,P.z],[3.3,3.3,.6],{},[Math.PI/2,0,0]);W.solid.push({x:P.x,z:P.z,r:2.2});
@@ -424,24 +481,51 @@ function buildWorld(i){
  if(d.djur){const x=0,z=31,y=heightAt(x,z);W.bur=grp(s,[x,y,z]);m(W.bur,'sph','#5a1a6a',[0,1,0],4.6,{op:.3,glow:.3});for(let k=0;k<10;k++)m(W.bur,'cyl','#1a0a20',[Math.sin(k*TAU/10)*4.4,2,Math.cos(k*TAU/10)*4.4],[.12,5.4,.12]);W.burS={x,z,r:4.8};W.solid.push(W.burS);W.dj={o:makeDjur(d.djur),x,z,hx:x,hz:z,hp:9,yaw:Math.PI,t:2,fas:'vila',ph:0,fri:!!S.fri[i]};W.dj.o.halsband(!W.dj.fri);s.add(W.dj.o)}
  // berg
  if(!d.final)for(let k=0;k<9;k++){const a=k*TAU/9+.35,r=k%2?37:25;let x=Math.sin(a)*r,z=Math.cos(a)*r;if(Math.hypot(x,z+24)<15){x*=1.75;z*=.95;if(Math.abs(x)<16)x=16*Math.sign(x||1)}if(z>18&&Math.abs(x)<12)x=13*Math.sign(x);const rad=3.6+R()*1.6,h=rad*1.9+R()*2,o=makeMountain(d,rad,h);o.position.set(x,heightAt(x,z),z);s.add(o);const q={x,z,r:rad*.9,o,left:4,hits:0,back:0,mtn:true};W.solid.push(q);W.mt.push(q)}
- if(d.tree)trees(s,d);
+ byggExtra(s,d);if(d.tree)trees(s,d);
  if(i===1)for(let k=0;k<26;k++){const a=R()*TAU,r=12+R()*38,x=Math.sin(a)*r,z=Math.cos(a)*r,q=1+R()*2.6,o=m(s,'tor','#c2c2ca',[x,heightAt(x,z)+.02,z],[q,q,q*.9],{},[Math.PI/2,0,0]);o.castShadow=false;m(s,'cyl','#80808a',[x,heightAt(x,z)+.04,z],[q*.94,.05,q*.94]).castShadow=false}
- for(let k=0;k<d.stj;k++){const a=k*TAU/d.stj+.9,r=14+(k%2)*9,x=Math.sin(a)*r,z=Math.cos(a)*r,o=m(s,'oct','#ffe25a',[x,heightAt(x,z)+4.6+(k%3)*.5,z],.75,{glow:1});if(k<S.stj[i])s.remove(o);else W.stj.push({o,x,z})}
- for(let k=S.z[i];k<d.nz;k++){const a=k*TAU/d.nz+.6,r=17+(k%3)*5;nyZombie(s,d.zomb[k%d.zomb.length],Math.sin(a)*r,Math.cos(a)*r)}
+ if(!d.gas&&!d.portaler&&!d.hattar&&!d.virvlar&&!d.mork)for(let k=0;k<d.stj;k++){const a=k*TAU/d.stj+.9,r=14+(k%2)*9,x=Math.sin(a)*r,z=Math.cos(a)*r,o=m(s,'oct','#ffe25a',[x,heightAt(x,z)+4.6+(k%3)*.5,z],.75,{glow:1});if(k<S.stj[i])s.remove(o);else W.stj.push({o,x,z})}
+ for(let k=S.z[i];k<d.nz;k++){const a=k*TAU/d.nz+.6,r=18+(k%3)*5;nyZombie(s,d.zomb[k%d.zomb.length],Math.sin(a)*r,Math.cos(a)*r)}
  // vänner
  W.addFol=(o,k)=>{o.scale.setScalar(k);s.add(o);W.fol.push({o,x:W.x??W.start.x,z:(W.z??W.start.z)+1})};W.van=makeHero(S.hj[1]);W.addFol(W.van,.92);BANOR.forEach((q,j)=>{if(q.djur&&S.fri[j]&&j!==i){const o=makeDjur(q.djur);o.halsband(false);W.addFol(o,.42)}});
  W.hero=makeHero(S.hj[0],S.hatt);s.add(W.hero);W.x=W.start.x;W.z=W.start.z;W.y=0;if(d.final)byggFinal(s);
  W.arrow=grp(s);W.arrow.rotation.order='YXZ';{const q=new T.Shape([[0,.95],[.6,.15],[.24,.15],[.24,-.6],[-.24,-.6],[-.24,.15],[-.6,.15]].map(p=>new T.Vector2(...p))),e=new T.Mesh(new T.ExtrudeGeometry(q,{depth:.14,bevelEnabled:false}),mat('#ffc02e',{glow:.6}));e.rotation.x=Math.PI/2;W.arrow.add(e)}
  return s}
-function nyZombie(s,typ,x,z,liten){const o=makeZombie(typ);if(liten)o.scale.setScalar(.6);s.add(o);W.mon.push({o,typ,x,z,hx:x,hz:z,hp:liten?1:ZOMB[typ].hp,ph:R()*9,st:0,yaw:0,liten})}
+/* ---------- Det som är eget för varje galax ---------- */
+const STALLEN=[.9,-.9,1.9,-1.9,2.55,-2.55].map(a=>[Math.sin(a)*15.5,Math.cos(a)*15.5]);
+function byggExtra(s,d){const i=W.i;W.kast_=[];W.mesa=[];W.lyk=[];
+ const stj=(k,x,y,z)=>{if(S.stj[i]&(1<<k))return;const o=m(s,'oct','#ffe25a',[x,y,z],.75,{glow:1});W.stj.push({o,x,z,k})};
+ const mesa=(x,z)=>{const g=heightAt(x,z),h=g+4.6,o=m(s,'cyl',d.rock,[x,g+1.8,z],[3,5.6,3]);o.receiveShadow=true;m(s,'cyl',d.cap,[x,h-.1,z],[3.2,.24,3.2]).receiveShadow=true;const q={x,z,r:3,top:h};W.solid.push(q);W.mesa.push(q);return q};
+ const kast=(x,z,v,typ)=>{const g=heightAt(x,z),q={x,z,r:0,v,typ,g};W.kast_.push(q);W.solid.push({x,z,r:0,luft:2.6});
+  if(typ==='gas'){m(s,'cone','#7a4a9a',[x,g+.25,z],[1.9,.9,1.9]);m(s,'cyl','#ff8ad0',[x,g+.66,z],[1,.12,1],{glow:.9});q.moln=m(s,'cone','#ffb0e0',[x,g+3,z],[1.1,5.5,1.1],{op:.28,glow:.6},[Math.PI,0,0])}
+  if(typ==='hatt'){const c=['#d92b2b','#2f8f6a','#5a4ad0'][W.kast_.length%3];m(s,'cyl',c,[x,g+.35,z],[2.5,.22,2.5]);m(s,'tor','#ffe25a',[x,g+.45,z],[2.45,2.45,1.2],{},[Math.PI/2,0,0]);q.topp=m(s,'sph',c,[x,g+.5,z],[1.35,1.3,1.35]);m(s,'cyl','#ffe25a',[x,g+.62,z],[1.4,.3,1.4])}
+  if(typ==='virvel'){q.sug=6;q.arm=grp(s,[x,g+.18,z]);for(let k=0;k<40;k++){const a=k*.32,r=.5+k*.13;for(const p of[0,Math.PI])m(q.arm,'sph',k%2?'#ffc0dc':'#cfe0ff',[Math.cos(a+p)*r,0,Math.sin(a+p)*r],.2-.002*k,{glow:.8}).castShadow=false}m(q.arm,'sph','#fff6dc',[0,0,0],.6,{glow:1})}return q};
+ if(d.gas){for(let k=0;k<3;k++){const[x,z]=STALLEN[[0,3,4][k]],l=Math.hypot(x,z),q=mesa(x*1.02,z*1.02);stj(k,q.x,q.top+1.3,q.z);kast(x-z/l*5.6*(k?-1:1),z+x/l*5.6*(k?-1:1),16.5,'gas')}
+  for(let k=0;k<3;k++){const[x,z]=STALLEN[[1,2,5][k]];const q=kast(x,z,16.5,'gas');stj(3+k,x,q.g+6.4,z)}}
+ if(d.portaler)for(let k=0;k<3;k++){const[x,z]=STALLEN[[0,3,5][k]],q=mesa(x,z),[px,pz]=STALLEN[[1,2,4][k]],c=['#ff7ac0','#5fd8f0','#ffe25a'][k],g=heightAt(px,pz);stj(k,q.x,q.top+1.3,q.z);const o=grp(s,[px,g,pz]);o.rotation.y=Math.atan2(-px,-pz);m(o,'tor',c,[0,1.9,0],[1.7,1.7,2],{glow:.8});q.sken=m(o,'sph',c,[0,1.9,0],[1.5,1.5,.12],{op:.5,glow:.8});m(s,'tor',c,[q.x,q.top+.1,q.z],[2.7,2.7,1.4],{glow:.8},[Math.PI/2,0,0]);W.solid.push({x:px,z:pz,r:0,luft:2.6});(W.portar??=[]).push({x:px,z:pz,q,c})}
+ if(d.hattar)STALLEN.forEach(([x,z],k)=>{const q=kast(x,z,k%2?17:15.5,'hatt');stj(k,x,q.g+(k%2?6.6:5.6),z)});
+ if(d.virvlar)STALLEN.forEach(([x,z],k)=>{const q=kast(x,z,15.5,'virvel');stj(k,x,q.g+5.4,z)});
+ if(d.mork)[...STALLEN.slice(0,4),[20,24],[-19,-19]].forEach(([x,z],k)=>{const g=heightAt(x,z),pa=!!(S.stj[i]&(1<<k));m(s,'cyl','#6a5a4a',[x,g+1,z],[.12,2,.12]);const o=m(s,'ico',pa?'#ffd060':'#4a4458',[x,g+2.3,z],.5,{glow:pa?1:.12});const q={o,x,z,k,lykta:1};if(pa)tand(q,s);else W.stj.push(q);W.solid.push({x,z,r:0,luft:2})});
+ if(d.lopp){W.lopp=[];for(let k=0;k<d.lopp;k++){const a=.5-k*TAU/d.lopp*1.0,r=13+(k%2)*5,x=Math.sin(a)*r,z=Math.cos(a)*r,y=heightAt(x,z),g=grp(s,[x,y,z]);g.rotation.y=a+Math.PI/2;const o=m(g,'tor','#8a5a4a',[0,1.9,0],[2,2,1.7],{glow:.2});W.solid.push({x,z,r:0,luft:3});W.lopp.push({x,z,o})}W.lp={n:0,t:0,pa:false}}
+}
+function tand(q,s=sc){q.o.material=mat('#ffd060',{glow:1});const l=new T.PointLight('#ffc870',42,17,1.5);l.position.copy(q.o.position);s.add(l)}
+function extraTick(dt){const d=W.d;
+ if(W.lampa){const sx=Math.sin(W.yaw),sz=Math.cos(W.yaw);W.lampa.position.set(W.x+sx*.6,W.y+2.6,W.z+sz*.6);W.lampa.target.position.set(W.x+sx*9,W.y+.4,W.z+sz*9);W.sken.position.set(W.x,W.y+3,W.z)}
+ for(const q of W.kast_){const dx=q.x-W.x,dz=q.z-W.z,l=Math.hypot(dx,dz)||.01;if(q.arm)q.arm.rotation.y+=dt*2;if(q.moln)q.moln.scale.x=q.moln.scale.z=1.1+Math.sin(time*6+q.x)*.15;if(q.topp)q.topp.scale.y=lerp(q.topp.scale.y,1.3,dt*8);
+  if(q.sug&&l<q.sug&&!W.air){const f=4.4*(1-l/q.sug)+1;W.x+=(dx/l*f-dz/l*f*.8)*dt;W.z+=(dz/l*f+dx/l*f*.8)*dt}
+  if(l<1.35&&W.y-q.g<1.2&&W.vy<=0){W.vy=q.v;W.air=true;W.dubbel=0;snd(280,.35,'sine',.15,900);if(q.topp)q.topp.scale.y=.5;puff(new T.Vector3(q.x,q.g+.8,q.z),q.typ==='gas'?['#ffb0e0','#fff']:['#ffe25a','#fff'],14,3,6)}}
+ for(const q of W.portar||[]){q.q.sken.material.opacity=.4+Math.sin(time*4)*.15;if(Math.hypot(q.x-W.x,q.z-W.z)<1.2&&W.y-heightAt(q.x,q.z)<1.5){puff(new T.Vector3(W.x,W.y+1,W.z),[q.c,'#fff'],24);W.x=q.q.x;W.z=q.q.z;W.y=q.q.top+.3;W.vy=0;W.air=true;W.D=4;snd(500,.4,'sine',.14,1300);puff(new T.Vector3(W.x,W.y+1,W.z),[q.c,'#fff'],24)}}
+ const L=W.lp;if(L&&!S.lopp[W.i]){const g=W.lopp[L.n];W.lopp.forEach((q,k)=>{const till=k===L.n?'nu':k<L.n?'tagen':'vantar';if(q.till!==till){q.till=till;q.o.material=mat({nu:'#ffe25a',tagen:'#2fb36d',vantar:'#8a5a4a'}[till],{smooth:true,glow:till==='nu'?1:.3})}});g.o.scale.setScalar(2+Math.sin(time*6)*.12);
+  if(L.pa){L.t-=dt;$('count').hidden=false;$('count').textContent=`${Math.ceil(L.t)} sekunder. Port ${L.n+1} av ${d.lopp}`;if(L.t<=0){L.pa=false;L.n=0;$('count').hidden=true;fx.ow();toast('Tiden tog slut! Spring genom den gula porten för att försöka igen.',4000)}}
+  if(Math.hypot(g.x-W.x,g.z-W.z)<2.3){if(!L.pa){L.pa=true;L.t=d.tid;toast(`Loppet börjar! ${d.lopp} portar på ${d.tid} sekunder.`,2500)}L.n++;fx.get();puff(g.o.getWorldPosition(new T.Vector3()),['#ffe25a','#fff'],14);if(L.n>=d.lopp){L.pa=false;S.lopp[W.i]=1;S.guld+=15;save();goals();$('count').hidden=true;fx.win();toast(`Du klarade loppet med ${Math.ceil(L.t)} sekunder kvar! Du får 15 guld.`,4500);W.lopp.forEach(q=>q.o.material=mat('#2fb36d',{smooth:true,glow:.5}));kollaKlar()}}}}
+function nyZombie(s,typ,x,z,liten){const o=makeZombie(typ);if(liten)o.scale.setScalar(.6);s.add(o);if(liten)typ='dubbel';W.mon.push({o,typ,x,z,hx:x,hz:z,hp:liten?1:ZOMB[typ].hp,ph:R()*9,st:0,yaw:0,liten})}
 
 function target(){const D=l=>l.reduce((a,b)=>!a||Math.hypot(b.x-W.x,b.z-W.z)<Math.hypot(a.x-W.x,a.z-W.z)?b:a,null),d=W.d;
  if(d.final)return S.boss>=3?W.sp:!W.port.oppen?null:S.boss===0?(W.z>-2?{x:0,z:-4}:W.b):S.boss===2?{x:0,z:-6}:S.boss===1?(W.z>-2?{x:0,z:-4}:D(W.ringar.filter(q=>!q.ok))):null;
  if(W.i===0&&!W.nagot&&S.dia+S.guld===0)return D(W.mt.filter(q=>q.left>0));
- const z=D(W.mon.filter(q=>!q.liten));if(z)return z;if(W.stj.length)return D(W.stj);if(W.dj&&!W.dj.fri)return W.dj;if(d.cirk&&!S.cirk[W.i])return W.door;if(S.skepp<0&&S.dia<PRIS)return D(W.mt.filter(q=>q.left>0));return W.sp}
+ if(W.lp?.pa)return W.lopp[W.lp.n];const z=D(W.mon.filter(q=>!q.liten));if(z)return z;if(W.lp&&!S.lopp[W.i])return W.lopp[W.lp.n];if(W.stj.length){const q=D(W.stj);if(W.portar)return W.y>q.o.position.y-3?q:D(W.portar.filter(p=>W.stj.some(t=>t.x===p.q.x)));if(d.gas){if(W.y>3&&W.stj.some(t=>Math.hypot(t.x-W.x,t.z-W.z)<9))return q;return D(W.stj.map(t=>W.kast_[t.k]))}return q}if(W.dj&&!W.dj.fri)return W.dj;if(d.cirk&&!S.cirk[W.i])return W.door;if(S.skepp<0&&S.dia<PRIS)return D(W.mt.filter(q=>q.left>0));return W.sp}
 function drop(q,k){const a=Math.atan2(W.x-q.x,W.z-q.z)+(R()-.5)*1.2,r=q.r||.5,o=m(sc,'oct',k?'#8fefff':'#ffc02e',[q.x+Math.sin(a)*r,W.y+1.6,q.z+Math.cos(a)*r],k?.38:.3,{glow:.6});W.drops.push({o,k,v:new T.Vector3(Math.sin(a)*3,W.d.grav<5?2.4:5,Math.cos(a)*3),t:0})}
 function act(){if(W.near){W.near.f();return}if(W.sw<=0){W.sw=1;W.hitT=.16}}
-function airJump(){if(mode==='ring')ringHopp()}
+function airJump(){if(mode==='ring')ringHopp();else if((mode==='world'||mode==='plat')&&!paused&&S.har.stovlar&&W.air&&!W.dubbel&&!(W.koy>0)){W.dubbel=1;W.vy=mode==='plat'?10:(9+(S.har.skor?2:0))*W.d.jk*.95;W.stud=1;fx.jump();puff(new T.Vector3(W.x,W.y+.2,W.z||0),['#ffb52e','#fff'],8,2,1)}}
 function strike(){
  const sx=Math.sin(W.yaw),sz=Math.cos(W.yaw),front=(q,d)=>{const dx=q.x-W.x,dz=q.z-W.z,l=Math.hypot(dx,dz);return l<d&&(l<1.2||(dx*sx+dz*sz)/l>.2)};
  const o=W.mon.find(q=>front(q,3.3));if(o){slaZombie(o,pow());return}
@@ -452,27 +536,27 @@ function strike(){
 function slaZombie(o,n){o.hp-=n;o.st=.5;const l=Math.hypot(o.x-W.x,o.z-W.z)||1;o.kx=(o.x-W.x)/l*9;o.kz=(o.z-W.z)/l*9;fx.hit();const p=new T.Vector3(o.x,o.o.position.y+1.2,o.z),c=ZOMB[o.typ].c;puff(p,[c,'#fff'],8);if(o.hp>0)return;
  puff(p,['#ffe98a',c,'#ffffff'],40,5,8,.17);fx.win();sc.remove(o.o);W.mon.splice(W.mon.indexOf(o),1);drop(o,0);if(!o.liten)drop(o,0);
  if(o.typ==='dubbel'&&!o.liten){nyZombie(sc,'dubbel',o.x-1.5,o.z,1);nyZombie(sc,'dubbel',o.x+1.5,o.z,1);toast('Den delade sig i två!')}
- if(!o.liten){S.z[W.i]++;save();goals();if(S.z[W.i]>=W.d.nz&&W.dj&&!W.dj.fri)oppnaBur()}}
+ if(!o.liten){S.z[W.i]++;save();goals();kollaKlar();if(S.z[W.i]>=W.d.nz&&W.dj&&!W.dj.fri)oppnaBur()}}
 function oppnaBur(){if(!W.burS.r)return;W.burS.r=0;sc.remove(W.bur);fx.boom();puff(new T.Vector3(W.dj.x,3,W.dj.z),['#5a1a6a','#ff2d7a'],40,7,7,.3);toast(`Buren är öppen! ${W.d.dnamn} är förtrollad. Hoppa undan när ögonen blinkar och hugg på halsbandet.`,6000)}
 function friDjur(){const j=W.dj;j.fri=true;j.o.halsband(false);S.fri[W.i]=1;W.hp=maxHp();save();goals();fx.win();puff(new T.Vector3(j.x,3,j.z),['#ffe98a','#fff','#8fb4ff'],70,7,10,.22);toast(`${W.d.dnamn} är fri! Nu lyser stjärnbilden på himlen igen.`,4500);kollaKlar()}
 function hurt(q,kraft=10){if(W.inv>0||paused)return;W.hp--;W.inv=1.7;fx.ow();const l=Math.hypot(W.x-q.x,W.z-q.z)||1;W.kx=(W.x-q.x)/l*kraft;W.kz=(W.z-q.z)/l*kraft;goals();
  if(W.hp<=0){S.fall[W.i]++;save();fade(()=>{const p=W.d.final&&W.port.oppen&&W.b?.vaken?{x:0,z:-6}:W.start;W.x=p.x;W.z=p.z;W.kx=W.kz=0;W.hp=maxHp();W.inv=3;goals();toast('Hoppsan! Du vilade lite. Allt du har samlat är kvar.',4000)})}}
-function push(o,rad,hjalte){for(const q of W.solid){if(!q.r||q.mtn&&q.left<=0)continue;const dx=o.x-q.x,dz=o.z-q.z,l=Math.hypot(dx,dz)||.01,r=q.r+rad;if(l<r){o.x=q.x+dx/l*r;o.z=q.z+dz/l*r}}const l=Math.hypot(o.x,o.z);if(l>51){o.x*=51/l;o.z*=51/l}if(W.port&&hjalte)portStopp(o)}
+function push(o,rad,hjalte){for(const q of W.solid){if(!q.r||q.mtn&&q.left<=0||hjalte&&q.top&&o.y>=q.top-.7)continue;const dx=o.x-q.x,dz=o.z-q.z,l=Math.hypot(dx,dz)||.01,r=q.r+rad;if(l<r){o.x=q.x+dx/l*r;o.z=q.z+dz/l*r}}const l=Math.hypot(o.x,o.z);if(l>51){o.x*=51/l;o.z*=51/l}if(W.port&&hjalte)portStopp(o)}
 const vA=new T.Vector3(),vB=new T.Vector3();
 function worldTick(dt){
  const d=W.d,[r,f]=ax(),sn=Math.sin(W.cy),cs=Math.cos(W.cy);let dx=sn*f-cs*r,dz=cs*f+sn*r;const l=Math.hypot(dx,dz);let sp=0;
  W.frys=Math.max(0,W.frys-dt);if(l){sp=H().speed*(W.frys?.5:1);dx/=l;dz/=l;W.x+=dx*sp*dt;W.z+=dz*sp*dt;W.yaw=angTo(W.yaw,Math.atan2(dx,dz),1-Math.exp(-12*dt));if(!W.drag)W.cy-=r*dt*1.25}
  for(const k of['kx','kz'])if(W[k]){W[k==='kx'?'x':'z']+=W[k]*dt;W[k]*=Math.exp(-6*dt)}
- push(W,.6,1);const gy=heightAt(W.x,W.z);
+ push(W,.6,1);extraTick(dt);let gy=heightAt(W.x,W.z);for(const q of W.mesa)if(W.y>=q.top-.7&&Math.hypot(W.x-q.x,W.z-q.z)<q.r+.25)gy=q.top;if(!W.air&&W.y>gy+.6){W.air=true;W.vy=0}
  if(keys.Space&&!W.air){W.vy=(9+(S.har.skor?2:0))*d.jk;W.air=true;fx.jump()}
- if(W.air){W.vy-=d.grav*dt;W.y+=W.vy*dt;if(W.y<=gy&&W.vy<0){W.y=gy;W.air=false;W.vy=0}}else W.y=gy;
+ if(W.air){W.vy-=d.grav*dt;W.y+=W.vy*dt;if(W.y<=gy&&W.vy<0){W.y=gy;W.air=false;W.vy=0;W.dubbel=0}}else W.y=gy;
  if(W.sw>0){W.sw-=dt*3.1;if(W.hitT>0&&(W.hitT-=dt)<=0)strike()}else if((keys.KeyE||keys.Mouse)&&!W.near)act();
  W.inv=Math.max(0,W.inv-dt);W.hero.position.set(W.x,W.y,W.z);W.hero.rotation.y=W.yaw;W.hero.visible=W.inv<=0||Math.sin(time*30)>-.3;animHero(W.hero,sp,dt,Math.max(0,W.sw),W.air);
  for(const q of W.mt){if(q.left<=0&&(q.back-=dt)<=0)q.left=4;const s=q.left<=0?.05:.62+q.left*.095,c=q.o.scale.x+(s-q.o.scale.x)*Math.min(1,dt*5);q.o.scale.setScalar(c);q.shake=Math.max(0,(q.shake||0)-dt);q.o.position.x=q.x+(q.shake?Math.sin(time*70)*.09:0)}
  vA.set(W.x,W.y+1,W.z);
  for(let k=W.drops.length;k--;){const q=W.drops[k],p=q.o.position;q.t+=dt;q.o.rotation.y+=dt*4;const L=p.distanceTo(vA);if(q.t>.55&&L<(S.har.magnet?18:4.5))p.lerp(vA,Math.min(1,dt*9));else{q.v.y-=(d.grav<5?4:16)*dt;p.addScaledVector(q.v,dt);const g=heightAt(p.x,p.z)+.5;if(p.y<g){p.y=g;q.v.set(0,0,0)}}
   if(q.t>.55&&L<1.2){sc.remove(q.o);W.drops.splice(k,1);if(q.k)S.dia++;else S.guld++;fx.get();save();goals();if(q.k&&S.skepp<0&&S.dia===PRIS)toast('Du har råd med ett skepp! Gå till rymdplattan.',4000)}}
- for(let k=W.stj.length;k--;){const q=W.stj[k];q.o.rotation.y+=dt*2;if(q.o.position.distanceTo(vA)<1.9){sc.remove(q.o);W.stj.splice(k,1);S.stj[W.i]++;save();fx.win();puff(q.o.position,['#ffe25a','#fff'],24);goals();kollaKlar()}}
+ for(let k=W.stj.length;k--;){const q=W.stj[k];q.o.rotation.y+=dt*2;if(q.lykta?Math.hypot(q.x-W.x,q.z-W.z)<2:q.o.position.distanceTo(vA)<1.9){if(q.lykta)tand(q);else sc.remove(q.o);W.stj.splice(k,1);if(q.k===undefined)S.stj[W.i]++;else S.stj[W.i]|=1<<q.k;save();fx.win();puff(q.o.position,['#ffe25a','#fff'],24);goals();kollaKlar()}}
  // zombier
  for(const q of [...W.mon]){q.ph+=dt;const px=W.x-q.x,pz=W.z-q.z,L=Math.hypot(px,pz),Z=ZOMB[q.typ];q.st=Math.max(0,q.st-dt);let mv=.2;
   if(q.kx||q.kz){q.x+=q.kx*dt;q.z+=q.kz*dt;q.kx*=Math.exp(-7*dt);q.kz*=Math.exp(-7*dt);if(Math.abs(q.kx)+Math.abs(q.kz)<.1)q.kx=q.kz=0}
@@ -482,7 +566,7 @@ function worldTick(dt){
  if(W.dj)djurTick(dt);if(d.final)finalTick(dt);
  // vänner som följer med. Bästa vännen kastar stjärnor på zombier.
  W.fol.forEach((q,k)=>{const a=W.yaw+Math.PI+(k%2?-1:1)*(1.25-(k>>1)*.35),rr=2.3+(k>>1)*1.5,tx=W.x+Math.sin(a)*rr,tz=W.z+Math.cos(a)*rr,e=Math.hypot(tx-q.x,tz-q.z);q.x=lerp(q.x,tx,1-Math.exp(-3.4*dt));q.z=lerp(q.z,tz,1-Math.exp(-3.4*dt));push(q,.5);q.o.position.set(q.x,heightAt(q.x,q.z),q.z);q.o.rotation.y=angTo(q.o.rotation.y,Math.atan2(W.x-q.x,W.z-q.z),dt*7);k?animDjur(q.o,time+k,e>.5?1:.2):animHero(q.o,e>.4?6:0,dt)});
- if((W.hj-=dt)<=0){const v=W.fol[0],q=W.mon.find(q=>Math.hypot(q.x-v.x,q.z-v.z)<8);W.hj=3.5;if(q){const o=m(sc,'oct','#ffe25a',[v.x,W.y+1.4,v.z],.28,{glow:1});(W.kast??=[]).push({o,q,t:0})}}
+ if((W.hj-=dt)<=0){const v=W.fol[0],q=W.mon.find(q=>Math.hypot(q.x-v.x,q.z-v.z)<8);W.hj=3.5;if(q){const o=m(sc,'oct','#ffe25a',[v.x,heightAt(v.x,v.z)+1.4,v.z],.28,{glow:1});(W.kast??=[]).push({o,q,t:0})}}
  for(let k=(W.kast||[]).length;k--;){const q=W.kast[k];q.t+=dt*3;vB.set(q.q.x,q.q.o.position.y+1.2,q.q.z);q.o.position.lerp(vB,Math.min(1,dt*9));if(q.t>=1){sc.remove(q.o);W.kast.splice(k,1);if(W.mon.includes(q.q))slaZombie(q.q,1)}}
  const g=target();if(g){const a=Math.atan2(g.x-W.x,g.z-W.z),far=Math.hypot(g.x-W.x,g.z-W.z)>(g.r||2)+4;W.arrow.visible=far;W.arrow.position.set(W.x+Math.sin(a)*1.7,W.y+2.7+Math.sin(time*5)*.1,W.z+Math.cos(a)*1.7);W.arrow.rotation.y=a;W.arrow.rotation.x=-.75*Math.cos(a-W.cy)}else W.arrow.visible=false;
  // vad kan man göra här?
@@ -494,7 +578,7 @@ function worldTick(dt){
  else if(W.speg&&!W.port.oppen){const q=W.speg.find(q=>nara(q,3.2));if(q)W.near={k:'Vrid',t:'Vrid spegeln',f:()=>{q.i=(q.i+1)%4;fx.jump()}}}
  if(W.near)prompt('E',W.near.t);else if(W.i===0&&!W.nagot&&S.dia+S.guld===0)prompt('E','Hugg i berget. Följ den gula pilen!');else prompt();
  if(W.klot)W.klot.rotation.y+=dt*.03;if(W.aff)W.aff.robot.rotation.y=Math.sin(time*1.5)*.5;
- let D=9;const cp=Math.cos(W.cp);for(;D>3.5;D-=.5){const x=W.x-Math.sin(W.cy)*D*cp,z=W.z-Math.cos(W.cy)*D*cp;if(W.solid.every(q=>!q.r||(q.mtn&&q.left<=0)||Math.hypot(q.x-x,q.z-z)>q.r*(q.mtn?.85:1)+.3))break}
+ let D=9;const cp=Math.cos(W.cp);for(;D>3.5;D-=.5){const x=W.x-Math.sin(W.cy)*D*cp,z=W.z-Math.cos(W.cy)*D*cp;if(W.solid.every(q=>!q.r||q.top&&W.y>q.top-1||(q.mtn&&q.left<=0)||Math.hypot(q.x-x,q.z-z)>q.r*(q.mtn?.85:1)+.3))break}
  W.D=lerp(W.D??D,D,1-Math.exp(-6*dt));vA.set(W.x-Math.sin(W.cy)*W.D*cp,W.y+2.6+Math.sin(W.cp)*W.D,W.z-Math.cos(W.cy)*W.D*cp);vA.y=Math.max(vA.y,heightAt(vA.x,vA.z)+.7);
  cam.position.copy(vA);cam.lookAt(vB.set(W.x,W.y+1.9,W.z));W.sun.position.set(W.x+16,W.y+30,W.z+12);W.sun.target.position.set(W.x,W.y,W.z)}
 function djurTick(dt){const j=W.dj;j.ph+=dt;j.sk=Math.max(0,(j.sk||0)-dt);let sp=0;const dx=W.x-j.x,dz=W.z-j.z,L=Math.hypot(dx,dz);
@@ -503,7 +587,7 @@ function djurTick(dt){const j=W.dj;j.ph+=dt;j.sk=Math.max(0,(j.sk||0)-dt);let sp
   else if(j.fas==='ladda'){j.yaw=angTo(j.yaw,Math.atan2(dx,dz),dt*5);if(j.t<=0){j.fas='rusa';j.t=1;j.a=j.yaw}}
   else if(j.fas==='rusa'){j.x+=Math.sin(j.a)*12*dt;j.z+=Math.cos(j.a)*12*dt;sp=1;if(L<2.4&&W.y-heightAt(W.x,W.z)<1.7)hurt(j,14);if(j.t<=0){j.fas='vila';j.t=2.8}}}
  push(j,1.4);j.o.position.set(j.x+(j.fas==='ladda'||j.sk?Math.sin(time*50)*.1:0),heightAt(j.x,j.z),j.z);j.o.rotation.y=j.yaw;j.o.scale.setScalar(j.fas==='ladda'?1+Math.sin(time*18)*.06:1);animDjur(j.o,j.ph,sp)}
-function enter(i){S.w=i;save();klarT=0;if(BANOR[i].plat){startPlat();return}mode='world';const s=buildWorld(i);setScene(s,worldTick,1);ui('world');goals();if(W.d.final){W.arrow.visible=false;visaBoss()}if(!S.klar[i]&&klara())kollaKlar();
+function enter(i){S.w=i;save();klarT=0;if(BANOR[i].plat){startPlat(i);return}mode='world';const s=buildWorld(i);setScene(s,worldTick,1);ui('world');goals();if(W.d.final){W.arrow.visible=false;visaBoss()}if(!S.klar[i]&&klara())kollaKlar();
  if(W.dj&&!W.dj.fri&&S.z[i]>=W.d.nz)oppnaBur()}
 
 /* ---------- Sista banan: statyer med laserögon, sedan Zombiedirektören ---------- */
@@ -566,24 +650,24 @@ function startLaunch(after){if(mode!=='world')return fade(after);mode='launch';u
   sh.eld.forEach(e=>{e.visible=t>1.5;e.scale.y=(t>3?2.6:1.2)+Math.sin(time*40)*.3});if(t>3){v+=dt*13;y+=v*dt;sh.rotation.x=lerp(sh.rotation.x,-1.1,dt*1.6);sh.fot.forEach(f=>f.scale.setScalar(Math.max(.01,f.scale.x-dt)));W.ship.position.y=.16+y;W.ship.position.x=P.x+Math.sin(.6)*y*.45;W.ship.position.z=P.z+Math.cos(.6)*y*.45}
   const a=P.z>20?Math.PI+.6:.9;cam.position.set(P.x+Math.sin(a)*11,3.4+Math.min(y,40)*.3,P.z+Math.cos(a)*11);cam.lookAt(W.ship.position.x,1.8+Math.min(y,60)*.9,W.ship.position.z);if(t>5&&!done){done=true;fade(after)}}}
 function startFlight(dest){
- mode='fly';const jakt=dest==='jakt',L=jakt?[]:RESOR[dest],s=new T.Scene(),len=jakt?760:150+L.length*155,V=30,k=Math.max(0,S.skepp),ut=jakt||dest===4;himmel(s,ut?'#05030f':'#04050f',ut?'#140a28':'#0b1230',false);lights(s);
+ mode='fly';const jakt=dest==='jakt',L=jakt?[]:RESOR[dest],s=new T.Scene(),len=jakt?760:150+L.length*155,V=30,k=Math.max(0,S.skepp),ut=jakt||dest>3;himmel(s,ut?'#05030f':'#04050f',ut?'#140a28':'#0b1230',false);lights(s);
  const a=grp(s),ship=makeSkepp(k);ship.position.y=-1.7;ship.fot.forEach(f=>f.visible=false);ship.eld.forEach(e=>e.visible=true);a.add(ship);
  const it=[];let x=0,y=0,z=0,vx=0,vy=0,n=0,spin=0,px=0,py=0,done=false,sista=-1;const N=jakt?24:Math.round(len/26);
  for(let i=0;i<N;i++){px=clamp(px+(R()-.5)*9,-7,7);py=clamp(py+(R()-.5)*7,-4,4.5);const q={x:px,y:py,z:45+i*(len-80)/N,good:true};q.o=m(s,'oct',jakt?'#8fefff':'#ffe25a',[q.x,q.y,q.z],.8,{glow:.9});it.push(q)}
  for(let i=0;i<len/26;i++){const q={x:(R()-.5)*24,y:(R()-.5)*16,z:70+R()*(len-100),r:.8+R()*1.2};q.o=m(s,'ico',['#8d7b74','#6d7fa0','#a5623f'][i%3],[q.x,q.y,q.z],q.r);it.push(q)}
  const syn=L.map((q,i)=>{const r=KLOT.includes(q.f),z=130+i*155,x=(i%2?-1:1)*(r?18+q.s:32);return{z,o:himla(s,q.f,[x,4,z],q.s)}});
- if(!jakt){const e=[0,0,len+62];if(dest===4)himla(s,'hjul',e,130);else if(dest===2)himla(s,'saturnus',e,34);else{const q=m(s,'sph',BANOR[dest].ground,e,40);q.castShadow=false}}
+ if(!jakt){const e=[0,0,len+62];if(MALBILD[dest])himla(s,MALBILD[dest][0],e,MALBILD[dest][1]);else{const q=m(s,'sph',BANOR[dest].ground,e,40);q.castShadow=false}}
  let fi,liv=8,skott=[];if(jakt){fi=grp(s);const v=grp(fi);m(v,'box','#1a0a20',[0,0,0],[4,2.2,5]);m(v,'box','#d92b2b',[0,1.3,0],[4.4,.4,5.4]);for(const q of[-1,1])for(const w of[-1,1])m(v,'tor','#ffc02e',[q*2.2,-1.2,w*1.5],[.9,.9,1.4],{},[0,Math.PI/2,0]);const b=makeBoss();b.position.y=1.4;b.rotation.y=Math.PI;v.add(b);fi.v=v}
  const hud=()=>{$('count').textContent=jakt?`Träffar: ${8-liv} av 8`:`Stjärnor: ${n}`};spel.flyg={nasta:()=>{const g=it.find(q=>q.good&&!q.hit&&q.z>z+2);return g&&{x:g.x,y:g.y,sx:x,sy:y}}};const drag=k===2?4.6:2.7,styr=k===0?14:10.5;
  setScene(s,dt=>{if(done)return;const [r,u]=ax();vx=lerp(vx,-r*styr,1-Math.exp(-6*dt));vy=lerp(vy,u*styr*.85,1-Math.exp(-6*dt));x=clamp(x+vx*dt,-10,10);y=clamp(y+vy*dt,-6,7);const z0=z;z+=V*dt;spin=Math.max(0,spin-dt);
   a.position.set(x,y,z);a.rotation.set(-vy*.03,vx*.02,-vx*.05+(spin?Math.sin(spin*22)*.5:0));ship.eld.forEach(e=>e.scale.y=1.8+Math.sin(time*40)*.4);
   for(const q of it){if(q.hit)continue;q.o.rotation.y+=dt*(q.good?2:.5);if(q.z>z0-1&&q.z<=z+1){const e=Math.hypot(q.x-x,q.y-y);if(q.good&&e<drag){q.hit=1;n++;fx.get();puff(q.o.position,['#ffc02e','#fff'],12,5,5);q.o.visible=false;if(jakt){const o=m(s,'oct','#8fefff',[x,y,z+3],.5,{glow:1});skott.push({o,t:0})}hud()}else if(!q.good&&e<q.r+1){q.hit=1;fx.boom();puff(q.o.position,'#8d7b74',14,5,5,.3);q.o.visible=false;if(k!==1){spin=.8;if(n&&!jakt)n--;hud()}}}}
   syn.forEach((q,i)=>{q.o.klot&&(q.o.klot.rotation.y+=dt*.15);if(z>q.z-125&&z<q.z-2&&sista<i){sista=i;$('skylt').innerHTML=`<b>${L[i].n}</b>${L[i].t}`;$('skylt').hidden=false}});if(syn.length&&z>syn.at(-1).z+25)$('skylt').hidden=true;
-  if(jakt&&fi){fi.position.set(Math.sin(time*.9)*6,1+Math.sin(time*1.3)*3,z+32);fi.v.rotation.z=Math.sin(time*2)*.12;for(let i=skott.length;i--;){const q=skott[i];q.t+=dt*1.8;q.o.position.lerpVectors(vA.set(x,y,z+3),fi.position,Math.min(1,q.t));if(q.t>=1){s.remove(q.o);skott.splice(i,1);liv--;fx.boom();puff(fi.position,CONF,24,6,6,.3);hud();if(liv<=0){done=true;puff(fi.position,CONF,70,10,10,.4);fx.win();fi.visible=false;setTimeout(()=>fade(()=>{S.boss=3;save();enter(4);kollaKlar()}),1500)}}}}
+  if(jakt&&fi){fi.position.set(Math.sin(time*.9)*6,1+Math.sin(time*1.3)*3,z+32);fi.v.rotation.z=Math.sin(time*2)*.12;for(let i=skott.length;i--;){const q=skott[i];q.t+=dt*1.8;q.o.position.lerpVectors(vA.set(x,y,z+3),fi.position,Math.min(1,q.t));if(q.t>=1){s.remove(q.o);skott.splice(i,1);liv--;fx.boom();puff(fi.position,CONF,24,6,6,.3);hud();if(liv<=0){done=true;puff(fi.position,CONF,70,10,10,.4);fx.win();fi.visible=false;setTimeout(()=>fade(()=>{S.boss=3;save();enter(SIST);kollaKlar()}),1500)}}}}
   cam.position.set(x*.65,y*.65+2.8,z-12.5);cam.lookAt(x*.8,y*.8+.6,z+12);prompt('',z<70?(jakt?'Ta de blå stjärnorna!':'Styr med piltangenterna. Ta stjärnorna!'):'');
   if(z>len&&!done){done=true;if(jakt)panel('<h2>Han hann undan!</h2><p>Försök igen. Ta så många blå stjärnor du kan.</p>',[['Försök igen',()=>fade(()=>startFlight('jakt'))]]);else{const g=n*(k===1?2:1);S.guld+=g;save();fade(()=>{enter(dest);toast(`Du är framme! Du hittade ${g} guld på vägen.`,4500);valkommen(dest)})}}},1);
  ui('fly');hud()}
-const BREV={1:'Haren är fången på månen. Här hoppar du jättehögt! Ta de fem svävande stjärnorna och stoppa zombierna. Magnetzombier drar till sig ditt guld.',2:'Följ banan över Saturnus isringar. Hoppa på frostzombierna, akta dig för is som brister och ta dig till flaggan!',3:'Svanen är fången på en planet vid en röd stjärna. Gröna zombier delar sig i två. Här finns också en svårare cirkus.',4:'Bakom porten gömmer sig Zombiedirektören. Två statyer vaktar den och skjuter laser med ögonen. Vrid en spegel så att pilen pekar mot en staty. Ställ dig sedan bakom spegeln, så träffar lasern statyn i stället!'};
+const BREV={1:'Haren är fången på månen. Här hoppar du jättehögt! Ta de fem svävande stjärnorna och stoppa zombierna. Magnetzombier drar till sig ditt guld.',2:'Följ banan över Saturnus isringar. Hoppa på frostzombierna, akta dig för is som brister och ta dig till flaggan!',3:'Svanen är fången på en planet vid en röd stjärna. Gröna zombier delar sig i två. Här finns också en svårare cirkus.',4:'Svärdfisken är fången här. Ställ dig på gaskällorna, så flyger du högt upp! Ta stjärnorna i luften och på klipporna.',5:'Pegasus är fången här. Gå in i de lysande ringarna, så hamnar du uppe på klipporna. Akta dig för de snabba gula zombierna!',6:'En ny bana att följa! Plattformarna tänds och släcks i takt. Vänta på rätt ögonblick innan du hoppar.',7:'Här är det mörkt, men du har en ficklampa. Tänd de sex lyktorna och leta efter skuggzombiernas lysande ögon. Vargen väntar.',8:'Här går allt fort! Stoppa zombierna och spring sedan stjärnloppet: 12 portar på 75 sekunder. Följ den gula pilen.',9:'Välkommen till hattarnas galax! Studsa på hattarna för att nå stjärnorna. Hattcirkusen är den svåraste hittills. Korpen behöver din hjälp.',10:'Virvlarna drar i dig! Låt dig dras in i mitten, så kastas du upp till stjärnan. Jakthunden är fången här.',11:'Spring! Ett svart hål jagar dig från vänster. Stanna inte för länge.',12:'Bakom porten gömmer sig Zombiedirektören. Två statyer vaktar den och skjuter laser med ögonen. Vrid en spegel så att pilen pekar mot en staty. Ställ dig sedan bakom spegeln, så träffar lasern statyn i stället!'};
 function valkommen(i){if(S.klar[i]||!BREV[i])return;panel(`<h2>${BANOR[i].name}</h2><p>${BREV[i]}</p>`,[['Nu kör vi!']],()=>{})}
 
 /* ---------- Teleskopet ---------- */
@@ -594,7 +678,7 @@ function startTele(){mode='tele';ui('tele');W.hero.visible=false;W.fol.forEach(q
 
 /* ---------- Cirkusen: hoppa genom ringarna ---------- */
 let ringHopp=()=>{};
-function startRingar(niva){mode='ring';const s=circusScene(niva===2),h=makeHero(S.hj[0],S.hatt),v=makeHero(S.hj[1]),RR=6.6,N=niva===2?12:10,per=5,fart=niva===2?.88:.72,krav=niva===2?8:6;h.u.pick.visible=v.u.pick.visible=false;s.add(h,v);
+function startRingar(niva){mode='ring';const s=circusScene(niva>1),h=makeHero(S.hj[0],S.hatt),v=makeHero(S.hj[1]),RR=6.6,N=[0,10,12,14][niva],per=niva>2?6:5,fart=[0,.72,.88,.86][niva],krav=[0,6,8,10][niva];h.u.pick.visible=v.u.pick.visible=false;s.add(h,v);
  let a=-.5,y=0,vy=0,luft=false,n=0,i=0,slut=0,dub=0;const ringar=Array.from({length:per},(_,k)=>{const w=k*TAU/per+.35,g=grp(s,[Math.sin(w)*RR,0,Math.cos(w)*RR]);g.rotation.y=w+Math.PI/2;m(g,'cyl','#fff4d9',[0,.45,0],[.08,.9,.08]);const o=m(g,'tor',k%2?'#ffc02e':'#d92b2b',[0,2.35,0],[1.45,1.45,1.5],{glow:.6});const b=w-.26,f=m(s,'cyl','#ffc02e',[Math.sin(b)*RR,.07,Math.cos(b)*RR],[.7,.05,.7],{glow:.4});return{w,o,f}});
  spel.ringInfo=()=>({d:ringar[i%per].w+TAU*Math.floor(i/per)-a});ringHopp=()=>{if(paused||slut)return;if(!luft){luft=true;vy=9.6;fx.jump()}};const hud=()=>$('count').textContent=`Ringar: ${n} av ${N}`;
  setScene(s,dt=>{s.live(time,slut?.5:.12);if(slut){slut+=dt;h.u.aL.rotation.x=h.u.aR.rotation.x=-2.8+Math.sin(time*12)*.3;if(slut>1.6&&slut<50){slut=99;const vann=n>=krav;if(vann){const ny=!S.cirk[S.w];S.cirk[S.w]=1;S.guld+=ny?10:4;save();fx.win()}
@@ -606,39 +690,39 @@ function startRingar(niva){mode='ring';const s=circusScene(niva===2),h=makeHero(
 function tillbaka(){enter(S.w);if(W.door){W.x=W.door.x;W.z=W.door.z+3.6;W.yaw=0}kollaKlar()}
 
 /* ---------- Plattformsbanan, sedd från sidan ---------- */
-function startPlat(){mode='plat';const d=BANOR[2],s=new T.Scene();himmel(s,...d.sky,false);const sun=lights(s,1.05);
- W={i:2,d,hp:maxHp(),inv:0,sw:0,x:3,y:0,vx:0,vy:0,air:false,yaw:Math.PI/2,ch:3,chy:0,plat:1};const sat=himla(s,'saturnus',[70,-34,-190],72);
- const v=[];for(let i=0;i<2600;i++)v.push(R()*300-50,(R()-.5)*7-9-R()*4,-12-R()*90);const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(v,3));s.add(new T.Points(pg,new T.PointsMaterial({color:'#e8dcc0',size:.5,transparent:true,opacity:.75})));
- for(let i=0;i<60;i++)m(s,'ico',i%3?'#cfe6f2':'#d8c8a0',[R()*230-10,-8+R()*24,-9-R()*24],.4+R()*1.5,{},[R()*3,R()*3,0]).castShadow=false;
- const pl=PLAT.map(q=>{const g=grp(s,[q.x+q.w/2,q.y,0]);m(g,'box',q.br?'#9fd0ea':'#dff2fa',[0,-.6,0],[q.w,1.2,3.4]).receiveShadow=true;m(g,'box','#ffffff',[0,-.02,0],[q.w+.15,.16,3.6]);for(let k=0;k<q.w;k++)m(g,'cone','#b8def0',[k-q.w/2+.5,-1.5,(k%3-1)*.9],[.32,.6+(k%3)*.4,.32],{},[Math.PI,0,0]);
-  if(q.br)for(let k=0;k<3;k++)m(g,'box','#3a7aa0',[k-1,.08,0],[.07,.04,2.6],{},[0,k*.7,0]);if(q.sp){m(g,'cyl','#0e8f8a',[0,.25,0],[1.2,.5,1.2]);m(g,'cyl','#ff7ac0',[0,.53,0],[1,.08,1],{glow:.5})}
+function startPlat(i=S.w){mode='plat';const d=BANOR[i],B=BANA[d.bana||0],MAL=B.mal,tri=d.bana===1,hal=B.hal,s=new T.Scene();himmel(s,...d.sky,false);const sun=lights(s,1.05);
+ W={i,d,hp:maxHp(),inv:0,sw:0,x:3,y:0,vx:0,vy:0,air:false,yaw:Math.PI/2,ch:3,chy:0,plat:1};const sat=d.him?himla(s,d.him,[70,20,-190],230):himla(s,'saturnus',[70,-34,-190],72);
+ const v=[];for(let i=0;i<2600;i++)v.push(R()*300-50,(R()-.5)*7-9-R()*4,-12-R()*90);const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(v,3));s.add(new T.Points(pg,new T.PointsMaterial({color:d.cap,size:.5,transparent:true,opacity:.75})));
+ for(let i=0;i<60;i++)m(s,tri?'oct':'ico',d.bana?(i%3?d.ground:d.dark):i%3?'#cfe6f2':'#d8c8a0',[R()*230-10,-8+R()*24,-9-R()*24],.4+R()*1.5,{},[R()*3,R()*3,0]).castShadow=false;
+ const is=d.bana?[d.ground,d.cap,d.dark]:['#dff2fa','#ffffff','#b8def0'];const pl=B.p.map(q=>{const g=grp(s,[q.x+q.w/2,q.y,0]);m(g,'box',q.bl===0?'#ff7ac0':q.bl===1?'#ffc02e':q.br?(d.bana?'#e8b070':'#9fd0ea'):is[0],[0,-.6,0],[q.w,1.2,3.4]).receiveShadow=true;m(g,'box',is[1],[0,-.02,0],[q.w+.15,.16,3.6]);for(let k=0;k<q.w;k++)m(g,'cone',is[2],[k-q.w/2+.5,-1.5,(k%3-1)*.9],[.32,.6+(k%3)*.4,.32],{},[Math.PI,0,0]);
+  if(q.br)for(let k=0;k<3;k++)m(g,'box',d.bana?'#6a3418':'#3a7aa0',[k-1,.08,0],[.07,.04,2.6],{},[0,k*.7,0]);if(q.sp){m(g,'cyl','#0e8f8a',[0,.25,0],[1.2,.5,1.2]);m(g,'cyl','#ff7ac0',[0,.53,0],[1,.08,1],{glow:.5})}
   let fl;if(q.ch){m(g,'cyl','#ffffff',[-q.w/2+1.6,1.4,-1.1],[.07,2.8,.07]);fl=m(g,'box','#8a8a94',[-q.w/2+2.2,2.4,-1.1],[1.1,.7,.06])}return{...q,g,fl,cx:q.x+q.w/2,cy:q.y,t:0,ner:0,ddx:0,ddy:0}});
- const zo=[];pl.forEach(q=>{for(let k=0;k<(q.z||0);k++){const o=makeZombie('frost');s.add(o);zo.push({o,p:q,x:q.cx+(k?-2.5:1),v:(k?-1:1)*1.5,ph:R()*5})}});
- const sak=[];const lg=(x,y,k)=>sak.push({x,y,k,o:m(s,'oct',k?'#8fefff':'#ffc02e',[x,y,0],k?.55:.32,{glow:.7})});pl.forEach((q,i)=>{if(i&&!q.sp)for(let k=0;k<Math.min(4,q.w/1.5|0);k++)lg(q.x+q.w/2+(k-(Math.min(4,q.w/1.5|0)-1)/2)*1.2,q.y+(q.mv?3:1.4),0);const n=pl[i+1];if(n&&i%2===0)lg((q.x+q.w+n.x)/2,Math.max(q.y,n.y)+2.4,0)});PDIA.forEach(p=>lg(...p,1));
- const mp=pl.at(-1),my=mp.y;m(s,'cyl','#ffc02e',[MAL,my+3,-.6],[.12,6,.12]);m(s,'sph','#ffe25a',[MAL,my+6.1,-.6],.35,{glow:1});const flagga=m(s,'box','#d92b2b',[MAL+1.1,my+5.1,-.6],[2.2,1.3,.08],{glow:.2});const skepp=makeSkepp(Math.max(0,S.skepp));skepp.position.set(4,0,-4.5);skepp.rotation.y=1;s.add(skepp);m(s,'cyl','#cfe6f2',[4,-.3,-5],[3.6,.6,3.2]);
+ const zo=[];pl.forEach(q=>{for(let k=0;k<(q.z||0);k++){const o=makeZombie(d.zomb[0]);s.add(o);zo.push({o,p:q,x:q.cx+(k?-2.5:1),v:(k?-1:1)*1.5,ph:R()*5})}});
+ const sak=[];const lg=(x,y,k)=>sak.push({x,y,k,o:m(s,'oct',k?'#8fefff':'#ffc02e',[x,y,0],k?.55:.32,{glow:.7})});pl.forEach((q,i)=>{if(i&&!q.sp)for(let k=0;k<Math.min(4,q.w/1.5|0);k++)lg(q.x+q.w/2+(k-(Math.min(4,q.w/1.5|0)-1)/2)*1.2,q.y+(q.mv?3:1.4),0);const n=pl[i+1];if(n&&i%2===0)lg((q.x+q.w+n.x)/2,Math.max(q.y,n.y)+2.4,0)});B.dia.forEach(p=>lg(...p,1));
+ const mp=pl.at(-1),my=mp.y;m(s,'cyl','#ffc02e',[MAL,my+3,-.6],[.12,6,.12]);m(s,'sph','#ffe25a',[MAL,my+6.1,-.6],.35,{glow:1});const flagga=m(s,'box','#d92b2b',[MAL+1.1,my+5.1,-.6],[2.2,1.3,.08],{glow:.2});const skepp=makeSkepp(Math.max(0,S.skepp));skepp.position.set(4,0,-4.5);skepp.rotation.y=1;s.add(skepp);m(s,'cyl',is[0],[4,-.3,-5],[3.6,.6,3.2]);
  const h=makeHero(S.hj[0],S.hatt);s.add(h);const van=makeHero(S.hj[1]);van.scale.setScalar(.92);s.add(van);const spar=[];let mal=0,hopp=0,kx=6,ky=3,koy=0,till=0,pa=null;
- const ont=fall=>{if(W.inv>0&&!fall)return;W.hp--;W.inv=1.8;fx.ow();if(W.hp<=0){W.hp=maxHp();S.fall[2]++;save();fall=1;toast('Hoppsan! Du börjar om från senaste flaggan.',3000)}if(fall){W.x=W.ch;W.y=W.chy+.2;W.vx=W.vy=0;spar.length=0}else{W.vx=-Math.sign(W.vx||1)*7;W.vy=6;W.air=true}goals()};
- W.debug={pl,zo};
+ const ont=fall=>{if(W.inv>0&&!fall)return;W.hp--;W.inv=1.8;fx.ow();if(W.hp<=0){W.hp=maxHp();S.fall[i]++;save();fall=1;toast('Hoppsan! Du börjar om från senaste flaggan.',3000)}if(fall){W.x=W.ch;W.y=W.chy+.2;W.vx=W.vy=0;spar.length=0;if(hal)W.hal=Math.min(W.hal,W.ch-17)}else{W.vx=-Math.sign(W.vx||1)*7;W.vy=6;W.air=true}goals()};
+ W.debug={pl,zo};W.hal=-17;let hg;if(hal){hg=grp(s);const q=m(hg,'sph','#000000',[0,0,0],6.5);q.material=new T.MeshBasicMaterial({color:'#000'});for(const[r,c,o]of[[7.2,'#ffb040',1],[8.6,'#ff6a1a',.7],[10.4,'#a02a10',.4]]){const e=m(hg,'tor',c,[0,0,0],[r,r,3],{op:o*.9,glow:1});e.castShadow=false}hg.position.z=-1}
  setScene(s,dt=>{const[r]=ax(),v=H().speed;
-  for(const q of pl){const X=q.cx,Y=q.cy;if(q.mv){const w=Math.sin(time*TAU/q.mv[2]);q.cx=q.x+q.w/2+w*q.mv[0];q.cy=q.y+w*q.mv[1]}if(q.br){if(q.t>0&&(q.t-=dt)<=0)q.ner=2.6;if(q.ner>0){q.ner-=dt;q.cy=q.ner>0?q.cy-dt*14:q.y}}q.ddx=q.cx-X;q.ddy=q.cy-Y;q.g.position.set(q.cx+(q.t>0?Math.sin(time*60)*.07:0),q.cy,0)}
-  if(mal){mal+=dt;W.vx=0;h.rotation.y=angTo(h.rotation.y,0,dt*6);if(mal>1.9&&mal<50){mal=99;if(!S.klar[2])banKlar();else panel('<h2>I mål igen!</h2><p>Vill du flyga vidare?</p>',[['Till stjärnkartan',karta],['Spela banan igen',()=>fade(startPlat)]])}}
+  for(const q of pl){const X=q.cx,Y=q.cy;if(q.mv){const w=Math.sin(time*TAU/q.mv[2]);q.cx=q.x+q.w/2+w*q.mv[0];q.cy=q.y+w*q.mv[1]}if(q.bl!==undefined){const f=((time+q.bl*1.7)%3.4)/3.4;q.av=f>.62;q.g.visible=f<.5||(!q.av&&Math.sin(time*40)>-.2)}if(q.br){if(q.t>0&&(q.t-=dt)<=0)q.ner=2.6;if(q.ner>0){q.ner-=dt;q.cy=q.ner>0?q.cy-dt*14:q.y}}q.ddx=q.cx-X;q.ddy=q.cy-Y;q.g.position.set(q.cx+(q.t>0?Math.sin(time*60)*.07:0),q.cy,0)}
+  if(mal){mal+=dt;W.vx=0;h.rotation.y=angTo(h.rotation.y,0,dt*6);if(mal>1.9&&mal<50){mal=99;if(!S.klar[i])banKlar();else panel('<h2>I mål igen!</h2><p>Vill du flyga vidare?</p>',[['Till stjärnkartan',karta],['Spela banan igen',()=>fade(()=>startPlat(i))]])}}
   else{W.vx=lerp(W.vx,r*v,1-Math.exp(-(W.air?5:11)*dt));if(Math.abs(r)>.2)W.yaw=r>0?Math.PI/2:-Math.PI/2}
   if(pa&&!W.air){W.x+=pa.ddx;W.y+=pa.ddy}
   if(keys.Space&&!hopp&&koy>0&&!mal){W.vy=(9+(S.har.skor?1.2:0))*d.jk;W.air=true;koy=0;fx.jump()}hopp=keys.Space;if(W.air&&!keys.Space&&W.vy>4.5&&!W.stud)W.vy=4.5;
   W.x=clamp(W.x+W.vx*dt,.6,MAL+3.5);const y0=W.y;pa=null;if(W.air)W.vy-=d.grav*dt;else W.vy=0;W.y+=W.vy*dt;
-  for(const q of pl){if(Math.abs(W.x-q.cx)<q.w/2+.3){const top=q.cy;if(W.vy<=0&&y0>=top-.35-Math.abs(q.ddy)&&W.y<=top+(W.air?0:.3)){W.y=top;pa=q}
+  for(const q of pl){if(!q.av&&Math.abs(W.x-q.cx)<q.w/2+.3){const top=q.cy;if(W.vy<=0&&y0>=top-.35-Math.abs(q.ddy)&&W.y<=top+(W.air?0:.3)){W.y=top;pa=q}
     else if(W.y<top-.3&&W.y+1.9>top-1.2&&Math.abs(W.x-q.cx)>q.w/2-.2){W.x=q.cx+Math.sign(W.x-q.cx)*(q.w/2+.31)}else if(W.vy>0&&W.y+2>top-1.2&&W.y<top-1.5){W.vy=0;W.y=top-3.2}}}
-  if(pa){W.air=false;W.stud=0;koy=.1;if(pa.br&&!pa.t&&pa.ner<=0)pa.t=.75;if(pa.sp&&Math.abs(W.x-pa.cx)<1.2){W.vy=18.5;W.air=true;W.stud=1;pa=null;snd(300,.3,'sine',.14,900)}else if(pa.ch&&pa.fl&&W.ch!==pa.x+1.6){W.ch=pa.x+1.6;W.chy=pa.y;pa.fl.material=mat('#2fb36d',{glow:.4});fx.get();toast('Sparplats!',1200)}}else{W.air=true;koy-=dt}
-  if(W.y<-14)ont(1);if(!mal&&W.x>MAL-.5&&W.y<my+6.5&&!W.air){mal=.01;fx.win();puff(new T.Vector3(MAL,my+4,1),CONF,60,6,8,.24);W.hp=Math.max(W.hp,1)}
+  if(pa){W.air=false;W.stud=0;W.dubbel=0;koy=.1;if(pa.br&&!pa.t&&pa.ner<=0)pa.t=.75;if(pa.sp&&Math.abs(W.x-pa.cx)<1.2){W.vy=18.5;W.air=true;W.stud=1;pa=null;snd(300,.3,'sine',.14,900)}else if(pa.ch&&pa.fl&&W.ch!==pa.x+1.6){W.ch=pa.x+1.6;W.chy=pa.y;pa.fl.material=mat('#2fb36d',{glow:.4});fx.get();toast('Sparplats!',1200)}}else{W.air=true;koy-=dt}W.koy=koy;
+  if(hal&&!mal){W.hal+=dt*(W.x<14?0:hal);W.hal=Math.max(W.hal,W.x-27);hg.position.set(W.hal-6,W.y*.5+3,-1);hg.rotation.z+=dt*.8;if(W.hal>W.x-.8){toast('Hålet hann ikapp! Spring igen.',2000);ont(1)}}if(W.y<-14)ont(1);if(!mal&&W.x>MAL-.5&&W.y<my+6.5&&!W.air){mal=.01;fx.win();puff(new T.Vector3(MAL,my+4,1),CONF,60,6,8,.24);W.hp=Math.max(W.hp,1)}
   if(W.sw>0){W.sw-=dt*3.1}else if(keys.KeyE&&!mal){W.sw=1;const q=zo.find(q=>Math.abs(q.p.cy-W.y)<1.5&&(q.x-W.x)*Math.sin(W.yaw)>-.4&&Math.abs(q.x-W.x)<2.8);if(q)q.dod=1;fx.hit()}
   for(let k=zo.length;k--;){const q=zo[k];q.ph+=dt;q.x+=q.v*dt;const L=q.p.w/2-.7;if(Math.abs(q.x-q.p.cx)>L){q.x=q.p.cx+Math.sign(q.x-q.p.cx)*L;q.v*=-1}q.o.position.set(q.x,q.p.cy,0);q.o.rotation.y=q.v>0?Math.PI/2:-Math.PI/2;animZombie(q.o,q.ph,1);
    if(Math.abs(q.x-W.x)<1.05&&!mal){const dy=W.y-q.p.cy;if(W.vy<0&&dy>.9&&dy<2.7){q.dod=1;W.vy=keys.Space?12:8;W.air=true;W.stud=1}else if(dy<1.8&&dy>-1.5&&!q.dod)ont()}
-   if(q.dod){puff(new T.Vector3(q.x,q.p.cy+1.2,0),['#9fe8ff','#fff','#ffe98a'],34,5,7,.17);fx.win();s.remove(q.o);zo.splice(k,1);S.guld+=2;save();goals()}}
+   if(q.dod){puff(new T.Vector3(q.x,q.p.cy+1.2,0),[ZOMB[d.zomb[0]].c,'#fff','#ffe98a'],34,5,7,.17);fx.win();s.remove(q.o);zo.splice(k,1);S.guld+=2;save();goals()}}
   for(let k=sak.length;k--;){const q=sak[k];q.o.rotation.y+=dt*3;if(Math.hypot(q.x-W.x,q.y-W.y-1)<(S.har.magnet?2.6:1.35)){s.remove(q.o);sak.splice(k,1);if(q.k)S.dia++;else S.guld++;fx.get();goals()}}
   if((till-=dt)<0){till=1;save()}W.inv=Math.max(0,W.inv-dt);h.position.set(W.x,W.y,0);if(!mal)h.rotation.y=angTo(h.rotation.y,W.yaw,1-Math.exp(-14*dt));h.visible=W.inv<=0||Math.sin(time*30)>-.3;animHero(h,Math.abs(W.vx),dt,Math.max(0,W.sw),W.air);
-  spar.push([W.x,W.y,h.rotation.y,W.air]);if(spar.length>26)spar.shift();const q=spar[0];van.position.set(q[0],q[1],-1.2);van.rotation.y=q[2];animHero(van,Math.abs(W.vx),dt,0,q[3]);flagga.rotation.y=Math.sin(time*3)*.2;sat.klot.rotation.y+=dt*.05;
+  spar.push([W.x,W.y,h.rotation.y,W.air]);if(spar.length>26)spar.shift();const q=spar[0];van.position.set(q[0],q[1],-1.2);van.rotation.y=q[2];animHero(van,Math.abs(W.vx),dt,0,q[3]);flagga.rotation.y=Math.sin(time*3)*.2;if(sat.klot)sat.klot.rotation.y+=dt*.05;
   kx=lerp(kx,W.x+W.vx*.35+2,1-Math.exp(-4*dt));ky=lerp(ky,W.y,1-Math.exp(-3.5*dt));cam.position.set(kx,ky+4,cam.aspect<1?24:17);cam.lookAt(kx,ky+2.4,0);sun.position.set(W.x+8,W.y+26,16);sun.target.position.set(W.x,W.y,0);
-  prompt('',W.x<9?(TOUCH?'Följ banan åt höger. Hoppa på zombierna!':'Spring med pilarna, hoppa med mellanslag. Hoppa på zombierna!'):'')},1);
+  prompt('',W.x<9?(d.bana===1?'Vänta tills plattformen lyser innan du hoppar!':hal?'Spring åt höger! Det svarta hålet kommer.':TOUCH?'Följ banan åt höger. Hoppa på zombierna!':'Spring med pilarna, hoppa med mellanslag. Hoppa på zombierna!'):'')},1);
  ui('plat');goals()}
 
 function circusScene(ice){
@@ -690,12 +774,12 @@ await Promise.race([document.fonts?.load?.('92px "Titan One"').catch(()=>{}),new
 ui('title');$('tp').textContent='Rädda stjärndjuren från Zombiedirektören!';
 const tb=(t,f,c)=>{const b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.onclick=()=>{audio();f()};$('tb').append(b);return b};
 function nytt(){S=fresh();save();byggare(0,()=>byggare(1,()=>fade(()=>{enter(0);const a=esc(S.hj[0].n),b=esc(S.hj[1].n);
- panel(`<h2>Djuren på himlen är borta!</h2><p>Varje natt vaktar stjärndjuren himlen: Stora björnen, Haren och Svanen. Men i natt kom Zombiedirektören med sin svarta cirkus. Han satte förtrollade halsband på djuren, och nu lyder de honom.</p><p>Djuren är inte onda. När halsbanden går sönder blir de fria igen. Bara två vågar följa efter: ${a} och ${b}!</p>`,[['Vi räddar dem!',()=>panel(`<h2>Så spelar du</h2>${KEYS}<p>Hugg i bergen efter guld och diamanter. Stoppa de sex stoftzombierna, så öppnas buren där Stora björnen är. Följ den gula pilen!</p>`,[['Nu kör vi!']],()=>{})]])})))}
+ panel(`<h2>Djuren på himlen är borta!</h2><p>Varje natt vaktar stjärndjuren himlen: Stora björnen, Pegasus, Korpen och många fler. Men i natt kom Zombiedirektören med sin svarta cirkus. Han satte förtrollade halsband på djuren, och nu lyder de honom.</p><p>Djuren är inte onda. När halsbanden går sönder blir de fria igen. Bara två vågar följa efter: ${a} och ${b}!</p>`,[['Vi räddar dem!',()=>panel(`<h2>Så spelar du</h2>${KEYS}<p>Hugg i bergen efter guld och diamanter. Stoppa de sex stoftzombierna, så öppnas buren där Stora björnen är. Följ den gula pilen!</p>`,[['Nu kör vi!']],()=>{})]])})))}
 if(hasSave){tb('Fortsätt',()=>fade(()=>enter(S.w))).focus();tb('Nytt spel',()=>panel('<h2>Vill du börja om?</h2><p>Det sparade spelet försvinner.</p>',[['Nej, gå tillbaka'],['Ja, nytt spel',nytt]],()=>{}),'b2')}else tb('Starta äventyret',nytt).focus();
 let last=performance.now();
 const step=dt=>{time+=dt;if(!paused){tick(dt);runP(dt)}};
 const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(!window.spel.stop){step(dt);ren.render(sc,cam)}requestAnimationFrame(loop)};
-window.spel={get S(){return S},set S(v){S=v},get W(){return W},get mode(){return mode},get paused(){return paused},keys,step,enter,startFlight,startRingar,startTele,startLaunch,karta,skeppAffar,affar,byggare,banKlar,act,save,ringHopp:()=>ringHopp(),cam,render:()=>ren.render(sc,cam),stop:false};
+window.spel={get S(){return S},set S(v){S=v},get W(){return W},get mode(){return mode},get paused(){return paused},keys,get time(){return time},step,enter,startFlight,startRingar,startTele,mal:()=>target(),startLaunch,karta,skeppAffar,affar,byggare,banKlar,act,save,ringHopp:()=>ringHopp(),cam,render:()=>ren.render(sc,cam),stop:false};
 requestAnimationFrame(loop);
 
 </script>
