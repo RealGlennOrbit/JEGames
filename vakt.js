@@ -30,12 +30,13 @@ function kvar(pid){ const t = tidFor(las(), pid), v = veckan(), i = [dag()];
     t.perVecka ? t.perVecka*60 + summa(t.extra, v) - summa(t.anvant, v) : Infinity)); }
 const veckoslut = pid => { const t = tidFor(las(), pid), v = veckan(); return !!t.perVecka && t.perVecka*60 + summa(t.extra, v) - summa(t.anvant, v) <= 0; };
 // extratiden räknas från nu, även om gränsen har passerats
-function geExtra(min, pid){ andra(d => { const t = tidFor(d, pid), v = veckan(), k = dag();
+function geExtra(min, pid){ let p, k, mer; andra(d => { const t = tidFor(d, pid), v = veckan(); k = dag(); p = pid || d.aktiv || '-';
   const over = Math.max(0, t.perDag ? summa(t.anvant,[k]) - t.perDag*60 - summa(t.extra,[k]) : 0, t.perVecka ? summa(t.anvant,v) - t.perVecka*60 - summa(t.extra,v) : 0);
-  t.extra[k] = (Number(t.extra[k]) || 0) + over + min*60; }); }
-const nollstall = pid => andra(d => { const t = tidFor(d, pid); t.anvant = {}; t.extra = {}; });
-function lagg(sek, pid){ andra(d => { const t = tidFor(d, pid); t.anvant[dag()] = (Number(t.anvant[dag()]) || 0) + sek;
-  for(const o of [t.anvant, t.extra]) Object.keys(o).sort().slice(0, -21).forEach(k => delete o[k]); }); }
+  mer = over + min*60; t.extra[k] = (Number(t.extra[k]) || 0) + mer; }); notera('ext', p, k, mer); }
+const nollstall = pid => { let p; andra(d => { const t = tidFor(d, pid); p = pid || d.aktiv || '-'; t.anvant = {}; t.extra = {}; });
+  if(synkPa()) sa(s => { s.ops = (Array.isArray(s.ops) ? s.ops : []).concat({typ:'noll', pid:p}); const v = obj(s.vant); for(const t of ['anv', 'ext']) if(v[t]) delete v[t][p]; s.vant = v; }); };
+function lagg(sek, pid){ let p; andra(d => { const t = tidFor(d, pid); p = pid || d.aktiv || '-'; t.anvant[dag()] = (Number(t.anvant[dag()]) || 0) + sek;
+  for(const o of [t.anvant, t.extra]) Object.keys(o).sort().slice(0, -21).forEach(k => delete o[k]); }); notera('anv', p, dag(), sek); }
 const synlig = i => { const d = las(); return Object.prototype.hasOwnProperty.call(d.val, i) ? !!d.val[i] : d.nya !== false; };
 function hash(s){ let a = 2166136261, b = 5381; for(let r = 0; r < 3000; r++) for(let i = 0; i < s.length; i++){ a = Math.imul(a ^ s.charCodeAt(i), 16777619); b = (Math.imul(b, 33) ^ s.charCodeAt(i) ^ (a >>> 13)) | 0; } return (a>>>0).toString(36) + (b>>>0).toString(36); }
 // tvillingarnas namn: väljs i föräldraläget och sparas bara i webbläsaren, aldrig i filerna
@@ -86,7 +87,8 @@ function provaKod(id, seq){ const d = las(), k = obj(d.koder)[id], f = obj(obj(d
   let las5 = false; andra(d => { d.kodfel = obj(d.kodfel); const g = d.kodfel[id] = obj(d.kodfel[id]); g.n = ok ? 0 : (g.n || 0) + 1; if(g.n >= 5){ g.n = 0; g.vanta = nu + 30000; las5 = true; } });
   return ok ? 'ok' : las5 ? 30 : 'fel'; }
 const nollaKod = id => andra(d => { d.koder = obj(d.koder); delete d.koder[id]; d.kodfel = obj(d.kodfel); delete d.kodfel[id]; });
-async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); if(d.tid) delete d.tid[id]; if(d.koder) delete d.koder[id]; }); await radera(id); return true; }
+async function tabort(id){ if(id === las().aktiv) return false; andra(d => { d.spelare = d.spelare.filter(p => p.id !== id); if(d.tid) delete d.tid[id]; if(d.koder) delete d.koder[id]; }); await radera(id);
+  if(synkPa()) sa(s => { delete obj(s.spelH)[id]; delete obj(s.spelT)[id]; }); return true; }
 async function byt(id){ const fran = aktiv().id; if(id === fran || !spelare().some(p => p.id === id)) return;
   const nu = {}; for(const k of lsNycklar()) nu[k] = localStorage.getItem(k);
   const ny = (await hamta(id)) || {};
@@ -113,10 +115,111 @@ function maska(i, bara){             // bara = 'siffror' för nya PIN-koder, ann
   i.addEventListener('focus', rita);
   Object.defineProperty(i, 'kod', {get: () => v}); i.visa = on => { visas = !!on; rita(); }; i.rensa = () => { v = ''; rita(); };
   return i; }
+/* ---------- familjesynk: spelen följer med mellan familjens enheter ----------
+   Avstängd tills en förälder kopplar enheten med familjekoden (öppna portalen med #synk, sedan För föräldrar).
+   Serverns adress och koden sparas bara i den här webbläsaren (nyckeln "spelportal-synk"), aldrig i filerna.
+   Servern: mappen server/jegames-synk, som läggs på familjens webbhotell. */
+const SN = NYCKEL + '-synk', SYNK_URL = 'https://bikupan.it/jegames-synk/synk.php';
+const LOKALT = ['v', 'aktiv', 'fel', 'vanta', 'kodfel', 'tid'];            // gäller bara den här enheten (tiden synkas för sig)
+const fnv = s => { let h = 2166136261; for(let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
+const packa = o => JSON.stringify(Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]])));
+function sl(){ try{ return obj(JSON.parse(localStorage.getItem(SN) || 'null')); }catch(e){ return {}; } }
+function sa(f){ const s = sl(); f(s); try{ localStorage.setItem(SN, JSON.stringify(s)); }catch(e){} return s; }
+function synkPa(){ return !!sl().kod; }
+function instDel(d){ const o = {}; for(const k of Object.keys(d).sort()) if(!LOKALT.includes(k)) o[k] = d[k];
+  const t = obj(d.tid); o.granser = {}; for(const p of Object.keys(t).sort()) o.granser[p] = {perDag:+obj(t[p]).perDag || 0, perVecka:+obj(t[p]).perVecka || 0}; return o; }
+const lokalData = () => packa(Object.fromEntries(lsNycklar().map(k => [k, localStorage.getItem(k)])));
+// spelad tid och extratid som inte har skickats än
+function notera(typ, pid, k, sek){ if(!(sek > 0) || !pid || !synkPa()) return;
+  sa(s => { s.vant = obj(s.vant); const a = s.vant[typ] = obj(s.vant[typ]), b = a[pid] = obj(a[pid]); b[k] = (Number(b[k]) || 0) + sek; }); }
+function tillampaInst(str){ let n; try{ n = obj(JSON.parse(str)); }catch(e){ return; }
+  andra(d => { for(const k of Object.keys(d)) if(!LOKALT.includes(k)) delete d[k];
+    for(const [k, v] of Object.entries(n)) if(k !== 'granser' && !LOKALT.includes(k)) d[k] = v;
+    const g = obj(n.granser); d.tid = obj(d.tid);
+    for(const p of Object.keys(d.tid)) if(!(p in g)) delete d.tid[p];
+    for(const [p, v] of Object.entries(g)){ const t = tidFor(d, p); t.perDag = +obj(v).perDag || 0; t.perVecka = +obj(v).perVecka || 0; } });
+  spelare();                                                 // rättar den aktiva spelaren om den har tagits bort
+  sa(x => { x.instH = fnv(JSON.stringify(instDel(las()))); }); }
+function tillampaTid(st){ const v = obj(sl().vant), va = obj(v.anv), ve = obj(v.ext);
+  const plus = (a, b) => { const o = {}; for(const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = (Number(a[k]) || 0) + (Number(b[k]) || 0); return o; };
+  andra(d => { for(const [p, t] of Object.entries(obj(st))){ const l = tidFor(d, p); l.anvant = plus(obj(obj(t).a), obj(va[p])); l.extra = plus(obj(obj(t).e), obj(ve[p])); } }); }
+async function tillampaSpel(sp){ const akt = las().aktiv, finns = spelare().map(p => p.id);
+  for(const [p, o] of Object.entries(sp)){ if(!o || typeof o.d !== 'string' || !finns.includes(p)) continue;
+    let data; try{ data = obj(JSON.parse(o.d)); }catch(e){ continue; }
+    if(p === akt){ const kand = obj(sl().spelH)[p]; if(kand !== undefined && fnv(lokalData()) !== kand) continue;   // ändrat här: skickas nästa gång
+      for(const k of lsNycklar()) localStorage.removeItem(k); for(const [k, v] of Object.entries(data)) try{ localStorage.setItem(k, String(v)); }catch(e){} }
+    else await lagra(p, data);
+    sa(x => { x.spelT = obj(x.spelT); x.spelH = obj(x.spelH); x.spelT[p] = +o.t || 0; x.spelH[p] = fnv(packa(data)); }); } }
+async function anropa(url, body){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), cache:'no-store'})
+    .catch(() => { throw new Error('Ingen kontakt med servern. Spelen sparas på den här enheten så länge.'); });
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok || !j || !j.ok) throw new Error(j && j.fel ? j.fel : `Servern svarade med fel (${r.status}). Kontrollera adressen.`);
+  return j; }
+async function synkEn(portal){
+  const s = sl(), d = las(), akt = d.aktiv, hamtar = !!s.hamtaNu;
+  const body = {kod:s.kod, have:{instT:+s.instT || 0, spel:obj(s.spelT)}, ops:hamtar || !Array.isArray(s.ops) ? [] : s.ops, vant:hamtar ? {} : obj(s.vant)};
+  const inst = JSON.stringify(instDel(d)), instH = fnv(inst), upp = {}, uppH = {};
+  if(!hamtar){
+    if(instH !== s.instH){ body.inst = inst; body.pids = spelare().map(p => p.id); }
+    const lagg = (p, a) => { const h = fnv(a); if(h !== obj(s.spelH)[p]){ upp[p] = a; uppH[p] = h; } };
+    if(akt) lagg(akt, lokalData());
+    if(portal) for(const p of spelare()) if(p.id !== akt){ const o = await hamta(p.id); if(o) lagg(p.id, packa(obj(o))); }
+    if(Object.keys(upp).length) body.spel = upp;
+  }
+  const j = await anropa(s.url, body);
+  sa(x => { x.ops = (Array.isArray(x.ops) ? x.ops : []).slice(body.ops.length);
+    const v = obj(x.vant);
+    for(const typ of Object.keys(body.vant)){ const bt = obj(body.vant[typ]), vt = v[typ] = obj(v[typ]);
+      for(const p of Object.keys(bt)){ const bp = obj(bt[p]), vp = vt[p] = obj(vt[p]);
+        for(const k of Object.keys(bp)){ const n = (Number(vp[k]) || 0) - (Number(bp[k]) || 0); if(n > .01) vp[k] = n; else delete vp[k]; }
+        if(!Object.keys(vp).length) delete vt[p]; } }
+    x.vant = v; x.instT = +j.instT || 0; if(body.inst) x.instH = instH;
+    x.spelT = obj(x.spelT); x.spelH = obj(x.spelH);
+    for(const p of Object.keys(upp)){ x.spelT[p] = +obj(j.spelT)[p] || x.spelT[p] || 0; x.spelH[p] = uppH[p]; }
+    x.sist = Date.now(); delete x.fel; });
+  if(typeof j.inst === 'string') tillampaInst(j.inst);
+  tillampaTid(j.tid);
+  if(portal){
+    const ny = las().aktiv;
+    if(ny !== akt){ for(const k of lsNycklar()) localStorage.removeItem(k);                 // den här enhetens spelare finns inte längre
+      for(const [k, v] of Object.entries(obj(await hamta(ny)))) try{ localStorage.setItem(k, String(v)); }catch(e){} }
+    await tillampaSpel(obj(j.spel));
+    const finns = spelare().map(p => p.id);
+    for(const p of Object.keys(obj(sl().spelH))) if(!finns.includes(p)){ await radera(p); sa(x => { delete x.spelH[p]; delete obj(x.spelT)[p]; }); }
+  }
+  if(hamtar){ const finns = spelare().map(p => p.id); for(const p of Array.isArray(s.gamla) ? s.gamla : []) if(!finns.includes(p)) await radera(p); sa(x => { delete x.hamtaNu; delete x.gamla; }); }
+  return j; }
+let synkar = null;
+function synk(portal){ if(!synkPa()) return Promise.resolve(null);
+  return synkar || (synkar = synkEn(portal).catch(e => { sa(s => { s.fel = e.message || 'Synken misslyckades.'; }); return null; }).finally(() => { synkar = null; })); }
+// första gången på en enhet: 'forsta' (servern är tom), 'hamta' (ersätt det som finns här) eller 'slaihop' (lägg till spelarna härifrån)
+async function koppla(url, kod, lage, svar){
+  const s = {url, kod, instT:0, instH:'', spelT:{}, spelH:{}, vant:{}, ops:[]};
+  if(lage === 'hamta'){ s.hamtaNu = true; s.gamla = spelare().map(p => p.id); }
+  else{
+    if(lage === 'slaihop' && svar && typeof svar.inst === 'string'){
+      const n = obj(JSON.parse(svar.inst)), lok = instDel(las()), namn = new Set((Array.isArray(n.spelare) ? n.spelare : []).map(p => String(p.namn).toLowerCase()));
+      n.spelare = (Array.isArray(n.spelare) ? n.spelare : []).concat((lok.spelare || []).map(p => { let nm = rensa(p.namn) || 'Spelare', i = 2;
+        while(namn.has(nm.toLowerCase())) nm = (rensa(p.namn) || 'Spelare').slice(0, 9) + ' ' + i++; namn.add(nm.toLowerCase()); return {...p, namn:nm}; }));
+      n.koder = {...obj(lok.koder), ...obj(n.koder)}; n.granser = {...obj(lok.granser), ...obj(n.granser)};
+      tillampaInst(JSON.stringify(n)); }
+    const vant = {anv:{}, ext:{}};                           // tiden som redan spelats här följer med
+    for(const [p, t] of Object.entries(obj(las().tid))){ const a = obj(obj(t).anvant), e = obj(obj(t).extra);
+      if(Object.keys(a).length) vant.anv[p] = {...a}; if(Object.keys(e).length) vant.ext[p] = {...e}; }
+    s.vant = vant; }
+  try{ localStorage.setItem(SN, JSON.stringify(s)); }catch(e){ throw new Error('Webbläsaren tillåter inte att portalen sparar.'); }
+  const j = await synk(true); if(!j){ const f = sl().fel; throw new Error(f || 'Synken misslyckades.'); } return j; }
+const titta = (url, kod) => anropa(url, {kod, titta:true});
+const kopplaBort = () => { try{ localStorage.removeItem(SN); }catch(e){} };
+const synkInfo = () => { const s = sl(); return {pa:!!s.kod, url:s.url || '', sist:s.sist || 0, fel:s.fel || ''}; };
 const text = s => { const m = Math.ceil(s/60), h = Math.floor(m/60); return h ? `${h} tim${m%60 ? ` ${m%60} min` : ''}` : `${m} min`; };
 spelare();
-window.VAKT = {harKod, sattKod, provaKod, nollaKod, maska, grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
-if(!id) return;
+window.VAKT = {synk:{pa:synkPa, nu:() => synk(!id).then(j => { if(j && !id) dispatchEvent(new Event('vakt-synk')); return j; }), titta, koppla, bort:kopplaBort, info:synkInfo, URL:SYNK_URL}, harKod, sattKod, provaKod, nollaKod, maska, grans, satt, nollstall, spelare, aktiv, nySpelare, dopa, tabort, byt, MAXP, figur, rensa, FIGURER, las, andra, synlig, kvar, anvantIdag, anvantVecka, veckoslut, geExtra, nyPin, prova, text, get sparar(){ return sparar; }};
+if(!id){                                                   // i portalen: synka när sidan öppnas och varje minut
+  const kor = () => { if(!document.hidden && synkPa()) synk(true).then(j => { if(j) dispatchEvent(new Event('vakt-synk')); }); };
+  setTimeout(kor, 200); setInterval(kor, 60000); document.addEventListener('visibilitychange', kor);
+  return; }
 
 /* ---------- inne i ett spel ---------- */
 // Om spelaren byts i en annan flik får det här spelet inte längre skriva sina sparade spel.
@@ -246,6 +349,10 @@ function start(){
   pekplatta();
   if(kvar() <= 0) slut();
   setInterval(tick, 1000);
+  if(synkPa()){                                              // spelet skickar sparade spel och speltid, och får nya gränser
+    const kor = () => { spola(); synk(false).then(j => { if(!j) return; if(bytt()) return gaHem(); if(lage === 'slut' && kvar() > 0) stang(); else if(!fryst && kvar() <= 0) slut(); }); };
+    setTimeout(kor, 4000); setInterval(() => { if(!document.hidden) kor(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if(document.hidden) kor(); }); }
 }
 addEventListener('pagehide', spola); document.addEventListener('visibilitychange', () => { if(document.hidden) spola(); else sist = performance.now(); });
 // om föräldern döljer spelet eller ger mer tid i en annan flik

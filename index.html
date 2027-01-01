@@ -83,7 +83,7 @@ dialog::backdrop{background:#20303fcc}
 @media(max-width:480px){.kort{padding:18px 16px}.tva{grid-template-columns:1fr}.rad{gap:10px}}
 </style>
 <dialog id="ruta" aria-labelledby="rubrik"><div class="kort" id="kort"></div></dialog>
-<script src="vakt.js?v=0366ca8f"></script>
+<script src="vakt.js?v=4f0eb448"></script>
 <script src="spel.js?v=9aab639d"></script>
 <script>
 {
@@ -134,7 +134,8 @@ function figurkod(titel, text, {visas = false, klar, extra = []}){
   knappar[0].focus();
 }
 async function bytTill(id){
-  try{ const f = await V.byt(id); visaVem(); if(f) return visa(topp('Klart, men …'), el('p', {textContent:'Allt fick inte plats i webbläsaren. Något spel kan ha börjat om.'})); ruta.close(); }
+  try{ if(V.synk && V.synk.pa()) await V.synk.nu();           // senaste sparade spelen från de andra enheterna först
+    const f = await V.byt(id); visaVem(); if(f) return visa(topp('Klart, men …'), el('p', {textContent:'Allt fick inte plats i webbläsaren. Något spel kan ha börjat om.'})); ruta.close(); }
   catch(e){ visa(topp('Det gick inte'), el('p', {textContent:'Det gick inte att byta spelare i den här webbläsaren.'})); }
 }
 function loggaIn(p){
@@ -241,10 +242,47 @@ function ritaInstallningar(){
     V.spelare().length < V.MAXP ? el('button', {type:'button', textContent:'+ Ny spelare', onclick:() => nySpelareRuta(installningar)}) : '',
     el('h3', {textContent:'Tvillingarnas namn'}), el('p', {textContent:'Namnen visas i Tvillingarna och Templens skatt, Biblioteksäventyret och Underverkens gåtor. De sparas bara i den här webbläsaren.'}), el('div', {className:'tva'}, namn(0, 'Röd keps'), namn(1, 'Gul keps')),
     el('h3', {textContent:'PIN-kod'}), el('button', {type:'button', textContent:'Byt PIN-kod', onclick:() => valjPin('Byt PIN-kod', 'Du får också en ny reservkod.', installningar)}),
-    el('p', {style:'margin-top:22px'}, el('small', {textContent:'Allt sparas direkt, bara i den här webbläsaren. PIN-koden är en barnspärr: den som rensar webbläsarens data tar bort den, och då försvinner även sparade spel.'})));
+    ...(V.synk && (V.synk.pa() || location.hash === '#synk') ? synkDel() : []),
+    el('p', {style:'margin-top:22px'}, el('small', {textContent:V.synk && V.synk.pa() ? 'Allt sparas direkt i webbläsaren och synkas med familjens server. PIN-koden är en barnspärr, inget riktigt lås.' : 'Allt sparas direkt, bara i den här webbläsaren. PIN-koden är en barnspärr: den som rensar webbläsarens data tar bort den, och då försvinner även sparade spel.'})));
 }
+/* ---------- familjesynk: syns bara på kopplade enheter, eller när portalen öppnas med #synk ---------- */
+function synkDel(){
+  const S = V.synk, info = S.info(), status = el('p', {className:'anv', role:'status'}), rubrik = el('h3', {textContent:'Synka mellan enheter'});
+  if(info.pa){
+    status.textContent = info.fel || `Senast synkad: ${info.sist ? new Date(info.sist).toLocaleString('sv-SE', {dateStyle:'short', timeStyle:'short'}) : 'inte ännu'}.`;
+    return [rubrik, el('p', {textContent:'Den här enheten är kopplad till familjens server. Spelen, spelarna, speltiden och PIN-koden följer med mellan enheterna. Samma spelare ska inte spela på två enheter samtidigt.'}), status,
+      el('div', {className:'knappar'},
+        el('button', {type:'button', className:'ja', textContent:'Synka nu', async onclick(){ this.disabled = true; status.textContent = 'Synkar …'; await S.nu(); rita(); visaVem(); installningar(); }}),
+        el('button', {type:'button', textContent:'Koppla bort den här enheten', onclick(){ if(this.dataset.sak !== '1'){ this.dataset.sak = '1'; this.textContent = 'Säker? Spelen finns kvar här'; this.classList.add('ja'); return; } S.bort(); installningar(); }}))];
+  }
+  const fel = el('p', {className:'fel', role:'alert'}), knapp = el('button', {className:'ja', textContent:'Koppla den här enheten'});
+  const f = el('form', {}, el('label', {className:'f'}, 'Serverns adress', el('input', {id:'s-url', value:info.url || S.URL, autocomplete:'off', spellcheck:false, inputMode:'url'})),
+    el('label', {className:'f'}, 'Familjekod', el('input', {id:'s-kod', type:'password', autocomplete:'off'})), fel, knapp);
+  f.onsubmit = async e => { e.preventDefault(); const url = $('#s-url').value.trim(), kod = $('#s-kod').value;
+    if(!/^https?:\/\/\S+$/.test(url)) return fel.textContent = 'Skriv hela adressen, till exempel ' + S.URL;
+    if(!kod) return fel.textContent = 'Skriv familjekoden.';
+    knapp.disabled = true; fel.textContent = 'Kontaktar servern …';
+    try{ const svar = await S.titta(url, kod);
+      if(svar.tom){ await S.koppla(url, kod, 'forsta', svar); return synkKlar('Klart! Den här enheten är först, och dess spel finns nu på servern. Koppla nästa enhet på samma sätt.'); }
+      valjSynk(url, kod, svar); }
+    catch(x){ fel.textContent = x.message; knapp.disabled = false; } };
+  return [rubrik, el('p', {textContent:'Koppla enheten till familjens server, så följer spelen med mellan alla era enheter. Det fungerar bara med er familjekod.'}), f];
+}
+function valjSynk(url, kod, svar){
+  const gor = lage => async () => { for(const b of kort.querySelectorAll('button')) b.disabled = true;
+    try{ await V.synk.koppla(url, kod, lage, svar); synkKlar(lage === 'hamta' ? 'Klart! Familjens spelare och spel finns nu på den här enheten.' : 'Klart! Spelarna härifrån finns nu med bland familjens spelare.'); }
+    catch(x){ visa(topp('Det gick inte'), el('p', {textContent:x.message}), el('button', {type:'button', textContent:'Tillbaka', onclick:installningar})); } };
+  visa(topp('Synka mellan enheter'), el('p', {textContent:'Det finns redan sparade spel på servern. Vad ska hända med det som finns på den här enheten?'}),
+    el('button', {type:'button', className:'ja', textContent:'Hämta familjens spel hit', onclick:gor('hamta')}),
+    el('p', {}, el('small', {textContent:'Det som finns sparat här byts ut mot familjens spelare och spel. Välj det här om enheten är ny eller inte har något viktigt sparat.'})),
+    el('button', {type:'button', textContent:'Slå ihop', onclick:gor('slaihop')}),
+    el('p', {}, el('small', {textContent:'Spelarna på den här enheten läggs till bland familjens spelare, med sina sparade spel. Finns samma barn på båda ställena kan du ta bort den extra spelaren efteråt.'})),
+    el('button', {type:'button', textContent:'Avbryt', onclick:installningar}));
+}
+function synkKlar(t){ rita(); visaVem(); visa(topp('Synka mellan enheter'), el('p', {textContent:t}), el('button', {type:'button', className:'ja', textContent:'Fortsätt', onclick:installningar})); }
 $('#vuxen').onclick = () => V.las().pin ? fragaPin() : valjPin('För föräldrar', 'Välj vilka spel som ska visas och hur länge man får spela. Börja med en PIN-kod som barnen inte kan.', installningar);
-ruta.addEventListener('close', () => { kort.replaceChildren(); rita(); visaVem(); });
+ruta.addEventListener('close', () => { kort.replaceChildren(); rita(); visaVem(); if(V.synk && V.synk.pa()) V.synk.nu(); });
+addEventListener('vakt-synk', () => { rita(); visaVem(); });
 addEventListener('storage', rita); addEventListener('pageshow', rita); document.addEventListener('visibilitychange', () => document.hidden || rita());
 rita(); visaVem();
 addEventListener('storage', visaVem); addEventListener('pageshow', visaVem);
